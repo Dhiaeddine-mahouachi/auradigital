@@ -30,5 +30,10 @@
   "dependencies": {
     "bcryptjs": "3.0.2",
     "three": "0.187.0"
+  },
+  "overrides": {
+    "miniflare": {
+      "ws": "8.23.0"
+    }
   }
 }
