@@ -60,15 +60,15 @@ export const pageKnowledge = [
     "id": "repo-page-aura-menu-0",
     "title": "auramenu · published page 1",
     "category": "auramenu",
-    "content": "AuraMenu For restaurants and cafés Your menu, one scan away. A beautiful QR menu your guests open instantly, in Turkish, English and Arabic. Change prices and dishes anytime, no reprinting. Create my menu Visit auramenu.space TR EN العربية Hoş geldiniz Lumen Café Kahve Tatlı Kahvaltı Türk Kahvesi Geleneksel, köpüklü ₺90 Latte Espresso ve süt ₺120 Künefe Sıcak, peynirli ₺180 Serpme Kahvaltı 2 kişilik ₺650 Demo menu. Switch the language above. Why restaurants switch. Opens in a second Guests scan and see your menu. No app to download. Three languages Turkish first, plus English and Arabic for visitors. Update anytime Change prices or sold-out items without reprinting. Your brand, your look Your colors, logo and food photos on every page. Live today Real menus, real tables. Every AuraMenu gets its own link on auramenu.space and a QR code ready to print. Pending menus show red, approved and published menus show green in your dashboard. Open auramenu.space Live in 3 steps. 1 Send your menu A photo, PDF or list. We take it from there. 2 Approve your design Your colors, logo and photos. Preview before it goes live. 3 Put QR codes on tables Update dishes anytime from AuraHub. Ready to go digital? Self-service ₺1,599 or done-for-you ₺2,500, one-time. Pair it with ₺700 NFC review cards. Create my menu See NFC cards",
+    "content": "AuraMenu For restaurants and cafés Your menu, one scan away. A beautiful QR menu your guests open instantly, in Turkish, English and Arabic. Change prices and dishes anytime, no reprinting. Create my menu Visit auramenu.space TR EN العربية Hoş geldiniz Lumen Café Kahve Tatlı Kahvaltı Türk Kahvesi Geleneksel, köpüklü ₺90 Latte Espresso ve süt ₺120 Künefe Sıcak, peynirli ₺180 Serpme Kahvaltı 2 kişilik ₺650 Demo menu. Switch the language above. Why restaurants switch. Opens in a second Guests scan and see your menu. No app to download. Three languages Turkish first, plus English and Arabic for visitors. Update anytime Change prices or sold-out items without reprinting. Your brand, your look Your colors, logo and food photos on every page. Live today Real menus, real tables. Every AuraMenu gets its own link on auramenu.space and a QR code ready to print. Pending menus show red, approved and published menus show green in your dashboard. Open auramenu.space Live in 3 steps. 1 Send your menu A photo, PDF or list. We take it from there. 2 Approve your design Your colors, logo and photos. Preview before it goes live. 3 Put QR codes on tables Update dishes anytime from AuraHub. Ready to go digital? Standard ₺399/month, Premium ₺599/month, or Annual Standard ₺2,500/year. AuraMenu NFC review cards are ₺600. Managed setup is separately quoted. Create my menu See NFC cards",
     "source_url": "https://auradigitalworks.com/aura-menu",
     "source_type": "repository-page",
-    "verified_at": "2026-11-26T19:52:19.684Z",
+    "verified_at": "2026-12-03T08:27:31.077Z",
     "status": "active",
     "language": "en",
     "visibility": "public",
     "priority": 50,
-    "source_digest": "7c1d07c4be537f338dfe18248f91ac0bf19e113c75fdf0a641e13d87da08a583"
+    "source_digest": "d49121f11aa2184635ac73247bc94304329759ed06c494888094dfb83069e393"
   },
   {
     "id": "repo-page-aura-weddings-0",
@@ -130,15 +130,15 @@ export const pageKnowledge = [
     "id": "repo-page-contact-0",
     "title": "contact · published page 1",
     "category": "contact",
-    "content": "Contact We usually reply within the day Let’s build something great. Tell us about your business. Pick the way that suits you. WhatsApp is usually the fastest. WhatsApp +90 538 550 76 74 Start a chat Call us +90 538 550 76 74 Call now Email info@auradigitalworks.com Write to us Help Center Answers to common questions Browse answers Send us a message It goes straight to our team. Fields with * are required. What do you need? * Website Online store / booking AuraMenu Care & maintenance Google & ads WhatsApp automation NFC cards ERP / custom system Something else Budget range (optional) Under ₺10,000 ₺10,000–25,000 ₺25,000–50,000 ₺50,000+ Not sure yet Full name * Business name Email * Phone / WhatsApp * Tell us about your project * 0/2000 Best way to reach you WhatsApp Phone Email Language EN TR AR I agree that AuraDigital may store these details to answer my request, as described in the privacy notice (KVKK). * Website We never share your details. Send message Book a free call Pick a day and time. We’ll confirm on WhatsApp. Day Sat 28 Mon 30 Tue 1 Wed 2 Thu 3 Fri 4 Time (GMT+3) 10:00 12:00 14:00 16:00 18:00 20:00 Request Sat 28, 12:00 Quick answers Is the first call free? Yes, with no obligation. Do you work remotely? Yes, with businesses wherever they are. Languages? Türkçe, English, العربية, Français. Prices? Websites from ₺6,750. See pricing Talk to us in your language. Tap one and WhatsApp opens with the message ready. A real person replies. EN English “Hello AuraDigital, I would like to talk about my business.” Write in English TR Türkçe “Merhaba AuraDigital, işletmem",
+    "content": "Contact We usually reply within the day Let’s build something great. Tell us about your business. Pick the way that suits you. WhatsApp is usually the fastest. WhatsApp +90 538 550 76 74 Start a chat Call us +90 538 550 76 74 Call now Email info@auradigitalworks.com Write to us Help Center Answers to common questions Browse answers Send us a message It goes straight to our team. Fields with * are required. What do you need? * Website Online store / booking AuraMenu Care & maintenance Google & ads WhatsApp automation NFC cards ERP / custom system Something else Budget range (optional) Under ₺10,000 ₺10,000–25,000 ₺25,000–50,000 ₺50,000+ Not sure yet Full name * Business name Email * Phone / WhatsApp * Tell us about your project * 0/2000 Best way to reach you WhatsApp Phone Email Language EN TR AR I agree that AuraDigital may store these details to answer my request, as described in the privacy notice (KVKK). * Website We never share your details. Send message Book a free call Pick a day and time. We’ll confirm on WhatsApp. Day Fri 4 Sat 5 Mon 7 Tue 8 Wed 9 Thu 10 Time (GMT+3) 10:00 12:00 14:00 16:00 18:00 20:00 Request Fri 4, 12:00 Quick answers Is the first call free? Yes, with no obligation. Do you work remotely? Yes, with businesses wherever they are. Languages? Türkçe, English, العربية, Français. Prices? Websites from ₺6,750. See pricing Talk to us in your language. Tap one and WhatsApp opens with the message ready. A real person replies. EN English “Hello AuraDigital, I would like to talk about my business.” Write in English TR Türkçe “Merhaba AuraDigital, işletmem",
     "source_url": "https://auradigitalworks.com/contact",
     "source_type": "repository-page",
-    "verified_at": "2026-11-27T07:29:21.979Z",
+    "verified_at": "2026-12-03T08:27:31.080Z",
     "status": "active",
     "language": "en",
     "visibility": "public",
     "priority": 50,
-    "source_digest": "625df0a1a8d07da53473961d243527b69c9e74b049db25546073f604ff92b768"
+    "source_digest": "50b450666ecebba4e449467030a7e4d23f4bfc04345aac0fee25bdeca7180704"
   },
   {
     "id": "repo-page-contact-1",
@@ -147,40 +147,40 @@ export const pageKnowledge = [
     "content": "hakkında konuşmak istiyorum.” Türkçe yazın AR العربية “مرحبًا AuraDigital، أود التحدث عن مشروعي.” اكتب بالعربية",
     "source_url": "https://auradigitalworks.com/contact",
     "source_type": "repository-page",
-    "verified_at": "2026-11-27T07:29:21.979Z",
+    "verified_at": "2026-12-03T08:27:31.080Z",
     "status": "active",
     "language": "en",
     "visibility": "public",
     "priority": 50,
-    "source_digest": "625df0a1a8d07da53473961d243527b69c9e74b049db25546073f604ff92b768"
+    "source_digest": "50b450666ecebba4e449467030a7e4d23f4bfc04345aac0fee25bdeca7180704"
   },
   {
     "id": "repo-page-solutions-0",
     "title": "services · published page 1",
     "category": "services",
-    "content": "Solutions Build, grow, automate, manage One system for every stage of your business. Start where you are. Build your presence, win customers, automate the busywork and manage it all from AuraHub. Start your path Browse the service shop Build Grow Automate Manage Build Look professional from day one. Look professional online from day one, a website, store and brand that match your ambition. See Build services Custom websites Launch, Growth or System, from ₺6,750. AuraMenu QR digital menus in TR, EN and AR, from ₺1,599. Online stores & booking Payments, orders or appointments, from ₺26,900. Business email you@yourbrand.com, first mailbox ₺900. How a project runs. From your first message to launch day, you always know what happens next. 1 Tell us what you run A free call, a WhatsApp message or a plan from Auri. No obligation. 2 Get a written proposal Scope, price and timeline in writing before any work starts. 3 We design and build You approve the design and follow every step in AuraHub. 4 Launch, then grow You go live. Monthly care keeps your site fast, safe and up to date. Book a free call See packages Solutions by industry. Every business starts somewhere different. Here is the usual first path. Food & drink Restaurant & café 1 AuraMenu QR menu 2 Website 3 WhatsApp orders Get this path Services Local services 1 Google Maps profile 2 Website 3 NFC review cards Get this path Retail Retail & shops 1 Online store 2 Instagram & ads 3 WhatsApp automation Get this path Personal brand Creator & freelancer 1 AuraPops profile 2 Launch website 3 Booking module Get this path Not sure",
+    "content": "Solutions Build, grow, automate, manage One system for every stage of your business. Start where you are. Build your presence, win customers, automate the busywork and manage it all from AuraHub. Start your path Browse the service shop Build Grow Automate Manage Build Look professional from day one. Look professional online from day one, a website, store and brand that match your ambition. See Build services Custom websites Launch, Growth or System, from ₺6,750. AuraMenu QR digital menus in TR, EN and AR, from ₺399/month. Online stores & booking Payments, orders or appointments, from ₺26,900. Business email you@yourbrand.com, first mailbox ₺900. How a project runs. From your first message to launch day, you always know what happens next. 1 Tell us what you run A free call, a WhatsApp message or a plan from Auri. No obligation. 2 Get a written proposal Scope, price and timeline in writing before any work starts. 3 We design and build You approve the design and follow every step in AuraHub. 4 Launch, then grow You go live. Monthly care keeps your site fast, safe and up to date. Book a free call See packages Solutions by industry. Every business starts somewhere different. Here is the usual first path. Food & drink Restaurant & café 1 AuraMenu QR menu 2 Website 3 WhatsApp orders Get this path Services Local services 1 Google Maps profile 2 Website 3 NFC review cards Get this path Retail Retail & shops 1 Online store 2 Instagram & ads 3 WhatsApp automation Get this path Personal brand Creator & freelancer 1 AuraPops profile 2 Launch website 3 Booking module Get this path Not",
     "source_url": "https://auradigitalworks.com/solutions",
     "source_type": "repository-page",
-    "verified_at": "2026-11-27T07:29:21.979Z",
+    "verified_at": "2026-12-03T08:27:31.080Z",
     "status": "active",
     "language": "en",
     "visibility": "public",
     "priority": 50,
-    "source_digest": "69a40284fb6c8a302d44c4f5ea283a1bcfa474a8809e6e419f4480d305755350"
+    "source_digest": "4384911a30a8e111df9b15f00eabb3ebcc95a5ff3445f1c7ea2fde488eb37b88"
   },
   {
     "id": "repo-page-solutions-1",
     "title": "services · published page 2",
     "category": "services",
-    "content": "where to start? Auri asks a few questions and builds your growth plan for free. Start your path",
+    "content": "sure where to start? Auri asks a few questions and builds your growth plan for free. Start your path",
     "source_url": "https://auradigitalworks.com/solutions",
     "source_type": "repository-page",
-    "verified_at": "2026-11-27T07:29:21.979Z",
+    "verified_at": "2026-12-03T08:27:31.080Z",
     "status": "active",
     "language": "en",
     "visibility": "public",
     "priority": 50,
-    "source_digest": "69a40284fb6c8a302d44c4f5ea283a1bcfa474a8809e6e419f4480d305755350"
+    "source_digest": "4384911a30a8e111df9b15f00eabb3ebcc95a5ff3445f1c7ea2fde488eb37b88"
   },
   {
     "id": "repo-page-service-shop-0",
@@ -189,26 +189,26 @@ export const pageKnowledge = [
     "content": "Shop Services and NFC cards Pick what you need. We do the rest. Every order is saved to your AuraDigital account. You pay only after you sign in. Your account Sign in to pay and track orders. Sign in Services NFC cards Cart Search services All Websites Add-ons Care Grow Products Infrastructure Systems 24 services Websites Launch website Up to 3 pages, responsive, contact form, WhatsApp, basic SEO. Price ₺6,750 + Add Websites Popular Growth website 4–10 pages, premium custom design, lead forms, animations. Price ₺13,400 ✓ Added Websites System website Website + dashboard, logins and user roles, data management. Price ₺22,400 + Add Websites Scale Commerce E-commerce OR booking site with payments and admin. Price ₺26,900 + Add Websites Business Platform Website, customer dashboard, CRM and workflow automation. Price ₺35,900 + Add Add-ons E-commerce module Add an online shop to your website. Price ₺16,900 + Add Add-ons Booking module Online appointments and reservations. Price ₺16,900 + Add Add-ons Lightweight CRM Track leads and customers in one place. Price ₺14,500 + Add Care Essential Care 2 updates/month, uptime monitoring, security checks. Price ₺1,950/mo + Add Care Popular Business Care 8 updates/month, maintenance, monthly report. Price ₺4,900/mo + Add Care Growth Care 16 updates/month, performance checks, SEO reporting. Price ₺7,900/mo + Add Care Managed Growth 24 updates/month, priority support, basic ads management. Price ₺12,900/mo + Add Grow Advertising setup Google or Meta campaign setup. Price ₺2,500 + Add Grow Basic Ads Management Ongoing campaign management.",
     "source_url": "https://auradigitalworks.com/service-shop",
     "source_type": "repository-page",
-    "verified_at": "2026-11-27T12:21:46.684Z",
+    "verified_at": "2026-12-03T08:27:31.081Z",
     "status": "active",
     "language": "en",
     "visibility": "public",
     "priority": 50,
-    "source_digest": "da123d5efadfc7b2e6797e5239aca5ca9a64e8165a0b560f002f4ca8dc91b778"
+    "source_digest": "71653e7ecf583e4a7125f0af9ea7e2e5c36357d6512ad41db822470e3a3f3e2c"
   },
   {
     "id": "repo-page-service-shop-1",
     "title": "services · published page 2",
     "category": "services",
-    "content": "Price ₺3,500/mo + Add Grow Advanced Ads Management Advanced multi-campaign management. Price ₺6,500/mo + Add Products Popular AuraMenu self-service QR digital menu you manage yourself. Price ₺1,599 + Add Products AuraMenu done-for-you We build and set up your QR menu. Price ₺2,500 + Add Products NFC card Tap-to-review, business or menu card — 58 designs in the Cards tab. Price ₺700 + Add Infrastructure Hosting, domain & security Standard hosting, eligible domain and baseline security. Price ₺2,000/yr + Add Infrastructure Enhanced managed hosting Managed, monitored hosting. Price ₺350/mo + Add Infrastructure Business email First mailbox setup on your domain. Price ₺900 + Add Infrastructure Security hardening Advanced security review and hardening. Price ₺3,500 + Add Systems ERP Essential Custom ERP for your operations. Price ₺49,900 + Add Systems ERP Business ERP with more modules and users. Price ₺79,900 + Add Your request 1 Growth website ₺13,400 × Estimate ₺13,400 one-time Catalogue prices in TRY. Taxes and scope are confirmed in your proposal. Send request Or compare packages Clear quotes See starting prices up front. Your final quote is confirmed before any work begins. Tracked in AuraHub Follow every request from pending to approved and delivered. Real people Our team reviews every request and keeps you updated.",
+    "content": "Price ₺3,500/mo + Add Grow Advanced Ads Management Advanced multi-campaign management. Price ₺6,500/mo + Add Products Popular AuraMenu Standard QR digital menu you manage yourself. Price ₺399/mo + Add Products AuraMenu done-for-you We build and set up your QR menu. Price ₺2,500 + Add Products NFC card Tap-to-review, business or menu card — 58 designs in the Cards tab. Price ₺700 + Add Infrastructure Hosting, domain & security Standard hosting, eligible domain and baseline security. Price ₺2,000/yr + Add Infrastructure Enhanced managed hosting Managed, monitored hosting. Price ₺350/mo + Add Infrastructure Business email First mailbox setup on your domain. Price ₺900 + Add Infrastructure Security hardening Advanced security review and hardening. Price ₺3,500 + Add Systems ERP Essential Custom ERP for your operations. Price ₺49,900 + Add Systems ERP Business ERP with more modules and users. Price ₺79,900 + Add Your request 1 Growth website ₺13,400 × Estimate ₺13,400 one-time Catalogue prices in TRY. Taxes and scope are confirmed in your proposal. Send request Or compare packages Clear quotes See starting prices up front. Your final quote is confirmed before any work begins. Tracked in AuraHub Follow every request from pending to approved and delivered. Real people Our team reviews every request and keeps you updated.",
     "source_url": "https://auradigitalworks.com/service-shop",
     "source_type": "repository-page",
-    "verified_at": "2026-11-27T12:21:46.684Z",
+    "verified_at": "2026-12-03T08:27:31.081Z",
     "status": "active",
     "language": "en",
     "visibility": "public",
     "priority": 50,
-    "source_digest": "da123d5efadfc7b2e6797e5239aca5ca9a64e8165a0b560f002f4ca8dc91b778"
+    "source_digest": "71653e7ecf583e4a7125f0af9ea7e2e5c36357d6512ad41db822470e3a3f3e2c"
   },
   {
     "id": "repo-page-help-0",
@@ -217,25 +217,25 @@ export const pageKnowledge = [
     "content": "Help Center Answers in seconds How can we help? Search help articles 17 results Popular: payments domain AuraMenu All 17 Getting started 4 AuraHub 2 Payments 3 Websites & domains 3 AuraMenu 3 WhatsApp & AI 2 Getting started How do I start with AuraDigital? + Click “Start your path”, answer a few questions from Auri and get your free roadmap. You can then order services yourself or ask our team to do it. Getting started Do I need technical skills? + No. Auri guides you step by step and our team can handle everything for you. Getting started Which languages do you support? + Turkish, English, Arabic and French for websites, menus and customer messages. Getting started How much does a website cost? + Launch ₺6,750 (up to 3 pages), Growth ₺13,400 (4–10 pages), System ₺22,400 (dashboard and logins). Online store or booking sites from ₺26,900. Taxes are confirmed in your proposal. AuraHub What can I do in AuraHub? + Follow your roadmap, see active services, send and approve requests, pay invoices, track deliveries and renewals, and chat with Auri or the team. AuraHub How do I request a change to my website? + In AuraHub open Requests → New request, describe the change and attach files. You will see it move from Pending to In review to Approved. Payments How do payments work? + Every project starts with a written proposal confirming scope, price, taxes and payment terms before work begins. Payments Are prices tax-inclusive? + Taxes are confirmed in each individual proposal, do not assume tax-inclusive pricing. Payments What do care plans cost? + Essential Care ₺1,950/month,",
     "source_url": "https://auradigitalworks.com/help",
     "source_type": "repository-page",
-    "verified_at": "2026-11-26T19:52:19.686Z",
+    "verified_at": "2026-12-03T08:27:31.081Z",
     "status": "active",
     "language": "en",
     "visibility": "public",
     "priority": 50,
-    "source_digest": "960d194e41ced129acb7cfd229b4f45b2fa4f3da8b01678f687f2d2d07ed9ca1"
+    "source_digest": "734055f37d20940f2495db7f3106f106157e150a8243d9b5aa7b76fcc24098f9"
   },
   {
     "id": "repo-page-help-1",
     "title": "contact · published page 2",
     "category": "contact",
-    "content": "Business Care ₺4,900, Growth Care ₺7,900, Managed Growth ₺12,900. Websites & domains How long does a website take? + It depends on scope and how quickly we receive your content, small sites can launch within days. You follow every step in AuraHub. Websites & domains What does hosting cost? + Standard hosting, an eligible domain and baseline security cost ₺2,000/year (included in the first year of System and above). Websites & domains What happens when hosting renews? + AuraHub reminds you before each renewal date so your site never goes offline. AuraMenu How much is AuraMenu? + Self-service ₺1,599 or done-for-you ₺2,500, one-time. AuraMenu How do I update prices on my menu? + Send a request in AuraHub or edit items yourself with self-service. Changes appear instantly, no reprinting. AuraMenu Can my menu be in Arabic? + Yes, Turkish, English and Arabic with right-to-left layout. WhatsApp & AI Will the WhatsApp bot replace my staff? + No, it answers common questions and books appointments, then passes real conversations to you. WhatsApp & AI Which WhatsApp do I need? + A WhatsApp Business number connected to the official WhatsApp Cloud API. We set it up for you. Still need help? Ask Auri Instant answers, day and night, in English, Turkish or Arabic. Open the chat in the corner. WhatsApp the team +90 538 550 76 74 or info@auradigitalworks.com Message us Open a request Logged in? Create a support request in AuraHub and track it. Go to AuraHub",
+    "content": "Business Care ₺4,900, Growth Care ₺7,900, Managed Growth ₺12,900. Websites & domains How long does a website take? + It depends on scope and how quickly we receive your content, small sites can launch within days. You follow every step in AuraHub. Websites & domains What does hosting cost? + Standard hosting, an eligible domain and baseline security cost ₺2,000/year (included in the first year of System and above). Websites & domains What happens when hosting renews? + AuraHub reminds you before each renewal date so your site never goes offline. AuraMenu How much is AuraMenu? + Standard ₺399/month, Premium ₺599/month, Annual Standard ₺2,500/year. AuraMenu How do I update prices on my menu? + Send a request in AuraHub or edit items yourself with self-service. Changes appear instantly, no reprinting. AuraMenu Can my menu be in Arabic? + Yes, Turkish, English and Arabic with right-to-left layout. WhatsApp & AI Will the WhatsApp bot replace my staff? + No, it answers common questions and books appointments, then passes real conversations to you. WhatsApp & AI Which WhatsApp do I need? + A WhatsApp Business number connected to the official WhatsApp Cloud API. We set it up for you. Still need help? Ask Auri Instant answers, day and night, in English, Turkish or Arabic. Open the chat in the corner. WhatsApp the team +90 538 550 76 74 or info@auradigitalworks.com Message us Open a request Logged in? Create a support request in AuraHub and track it. Go to AuraHub",
     "source_url": "https://auradigitalworks.com/help",
     "source_type": "repository-page",
-    "verified_at": "2026-11-26T19:52:19.686Z",
+    "verified_at": "2026-12-03T08:27:31.081Z",
     "status": "active",
     "language": "en",
     "visibility": "public",
     "priority": 50,
-    "source_digest": "960d194e41ced129acb7cfd229b4f45b2fa4f3da8b01678f687f2d2d07ed9ca1"
+    "source_digest": "734055f37d20940f2495db7f3106f106157e150a8243d9b5aa7b76fcc24098f9"
   }
 ];

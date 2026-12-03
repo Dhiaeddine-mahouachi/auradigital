@@ -270,10 +270,10 @@ test('invalid model output receives one bounded correction without accepting unv
 });
 
 test('model amounts are accepted only when independently matched to the selected catalogue quote',async()=>{
- const env={AI_PROVIDER:'cloudflare',AI_MODEL:'test',AI:{run:async()=>({response:{reply:'AuraMenu costs 1599 TL.',selection:{id:'auramenu-self'}}})}};
- assert.equal((await generate(env,[])).result.reply,'AuraMenu costs 1599 TL.');
+ const env={AI_PROVIDER:'cloudflare',AI_MODEL:'test',AI:{run:async()=>({response:{reply:'AuraMenu costs 399 TL per month.',selection:{id:'auramenu-self'}}})}};
+ assert.equal((await generate(env,[])).result.reply,'AuraMenu costs 399 TL per month.');
  env.AI.run=async()=>({response:{reply:'AuraMenu costs 1 TL.',selection:{id:'auramenu-self'}}});await assert.rejects(()=>generate(env,[]),/Unverified/);
- env.AI.run=async()=>({response:{reply:'AuraMenu costs 1599 USD.',selection:{id:'auramenu-self'}}});await assert.rejects(()=>generate(env,[]),/Unverified/);
+ env.AI.run=async()=>({response:{reply:'AuraMenu costs 399 USD.',selection:{id:'auramenu-self'}}});await assert.rejects(()=>generate(env,[]),/Unverified/);
 });
 
 test('FP8 uses prompt JSON and validates the response without unsupported JSON mode',async()=>{
@@ -281,10 +281,10 @@ test('FP8 uses prompt JSON and validates the response without unsupported JSON m
  assert.equal((await generate(env,[])).result.reply,'Tell me about your business.');assert.equal(options.response_format,undefined);
 });
 test('actual AuraMenu comparison without selection is accepted but swapped or invented prices are rejected',async()=>{
- const messages=[{role:'user',content:JSON.stringify({approvedPackages:[{id:'auramenu-self',name:'AuraMenu self-service',price:1599},{id:'auramenu-managed',name:'AuraMenu done-for-you',price:2500}]})}];
- const env={AI_PROVIDER:'cloudflare',AI_MODEL:'test',AI:{run:async()=>({response:{reply:'AuraMenu offers two options. Self-service costs 1,599 TRY. Done-for-you starts at 2,500 TRY. Which option suits your needs?',selection:null}})}};
- assert.match((await generate(env,messages)).result.reply,/1,599/);
- env.AI.run=async()=>({response:{reply:'Self-service costs 2,500 TRY. Done-for-you costs 1,599 TRY.'}});await assert.rejects(()=>generate(env,messages),/Unverified/);
+ const messages=[{role:'user',content:JSON.stringify({approvedPackages:[{id:'auramenu-self',name:'AuraMenu Standard',price:399},{id:'auramenu-managed',name:'AuraMenu done-for-you',price:2500}]})}];
+ const env={AI_PROVIDER:'cloudflare',AI_MODEL:'test',AI:{run:async()=>({response:{reply:'AuraMenu offers two options. Standard costs 399 TRY per month. Done-for-you starts at 2,500 TRY. Which option suits your needs?',selection:null}})}};
+ assert.match((await generate(env,messages)).result.reply,/399/);
+ env.AI.run=async()=>({response:{reply:'Standard costs 2,500 TRY. Done-for-you costs 399 TRY.'}});await assert.rejects(()=>generate(env,messages),/Unverified/);
  env.AI.run=async()=>({response:{reply:'Self-service costs 1 TRY.'}});await assert.rejects(()=>generate(env,messages),/Unverified/);
 });
 test('failed metered responses settle actual usage instead of exhausting daily reservations',async()=>{
@@ -298,8 +298,8 @@ test('failed metered responses settle actual usage instead of exhausting daily r
 });
 
 test('actual plaintext FP8 restaurant answers are normalized and validated instead of reported as disconnected',async()=>{
- const messages=[{role:'user',content:JSON.stringify({approvedPackages:[{id:'auramenu-self',name:'AuraMenu self-service',price:1599},{id:'auramenu-managed',name:'AuraMenu done-for-you',price:2500}]})}];
- const env={AI_PROVIDER:'cloudflare',AI_MODEL:'@cf/meta/llama-3.1-8b-instruct-fp8',AI:{run:async()=>({response:"You're looking for a QR menu for your restaurant. Would you like AuraMenu self-service (1,599 TRY one-time) or AuraMenu done-for-you (starting from 2,500 TRY one-time)?",usage:{prompt_tokens:1500,completion_tokens:60}})}};
+ const messages=[{role:'user',content:JSON.stringify({approvedPackages:[{id:'auramenu-self',name:'AuraMenu Standard',price:399},{id:'auramenu-managed',name:'AuraMenu done-for-you',price:2500}]})}];
+ const env={AI_PROVIDER:'cloudflare',AI_MODEL:'@cf/meta/llama-3.1-8b-instruct-fp8',AI:{run:async()=>({response:"You're looking for a QR menu for your restaurant. Would you like AuraMenu Standard (399 TRY per month) or AuraMenu done-for-you (starting from 2,500 TRY one-time)?",usage:{prompt_tokens:1500,completion_tokens:60}})}};
  assert.match((await generate(env,messages)).result.reply,/QR menu/);
  env.AI.run=async()=>({response:'Self-service costs 1 TRY.',usage:{prompt_tokens:1500,completion_tokens:10}});await assert.rejects(()=>generate(env,messages),/Unverified/);
  env.AI.run=async()=>({response:'',usage:{prompt_tokens:1500,completion_tokens:0}});await assert.rejects(()=>generate(env,messages),/Invalid/);

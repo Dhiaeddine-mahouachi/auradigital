@@ -5,6 +5,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFile } from 'node:fs/promises';
 import app from '../src/worker-entry.js';
 import { d1 } from './d1.mjs';
+import { AURAMENU_NFC_PRODUCTS, OFFERED_MENU_PLANS } from '../pricing/auramenu.js';
+import { catalogue } from '../pricing/catalogue.js';
 import { menuDesignAccess } from '../src/auramenu-designs.js';
 
 test('design access follows the plan: Standard/Annual → standard only, Premium → premium only', async (t) => {
@@ -22,7 +24,21 @@ test('design access follows the plan: Standard/Annual → standard only, Premium
   }), env, { waitUntil() {} });
   assert.equal((await call('/api/settings')).status, 200);
   sqlite.exec(await readFile(new URL('../migrations/0041_auramenu_design_settings.sql', import.meta.url), 'utf8'));
+  const prices = await (await call('/api/auramenu/pricing')).json();
+  assert.deepEqual(prices.plans, OFFERED_MENU_PLANS);
+  assert.deepEqual(prices.nfcProducts, AURAMENU_NFC_PRODUCTS);
+  assert.deepEqual(prices.plans.map(p => p.amount), [399, 599, 2500]);
+  assert.deepEqual(prices.nfcProducts.map(p => p.amount), [600, 200, 1500]);
+  assert.deepEqual(catalogue.other.filter(p => p.name.startsWith('AuraMenu ') && !p.from).map(p => p.price),
+    prices.plans.map(p => p.amount));
+  assert.deepEqual(menuDesignAccess({ ...env0, AURAMENU_ANNUAL_PREMIUM_MENU_IDS: 'authorized' }, {
+    id: 'authorized', paid: true, billing: { planId: 'annual', active: true },
+  }), { standard: true, premium: true });
   const base = { businessName: 'Cafe', contactName: 'A', contactPhone: '111', categories: [{ name: 'Food', items: [{ name: 'Bread', price: '80' }] }] };
+  const quoteSession = await menuSession(DB);
+  const wrongQuote = await call('/api/auramenu/requests', 'POST', { ...base, templateId: 'std-01', expectedAmount: 1 },
+    { Cookie: quoteSession.Cookie });
+  assert.equal(wrongQuote.status, 409);
   let n = 0; const make = async (planId, templateId) => call('/api/auramenu/requests', 'POST', { ...base, slug: 'cafe-' + (++n), contactPhone: '5550' + n, planId, templateId }, { Cookie: (await menuSession(DB)).Cookie });
   assert.equal((await make('starter', 'pre-16')).status, 403);
   assert.equal((await make('annual', 'pre-20')).status, 403);

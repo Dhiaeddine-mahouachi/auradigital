@@ -1,3 +1,8 @@
+import { MENU_IMAGE_DATA_CHARS, MENU_IMAGE_TYPES, decodeMenuImage, queueImageMirrors, readMenuImage, sizedMenuImage } from './auramenu-media.js';
+import { recordMenuAnalytics, reportMenuAnalytics } from './auramenu-analytics.js';
+import { quoteAuraMenuOrder } from './auramenu-orders.js';
+import { ensureAuraMenuNfc, handleAuraMenuNfc, nfcFulfillmentUpdate, nfcOrderColumns, nfcOrderDetails } from './auramenu-nfc.js';
+import { AURAMENU_CURRENCY, AURAMENU_NFC_PRODUCTS } from '../pricing/auramenu.js';
 import { assertMenuTemplate, isCollectionDesign, standardIds, premiumIds, menuDesignAccess, standardDesignsEnabled, normalizeItemMetadata, normalizeCategoryMetadata, menuItems, normalizeMenuPresentation, getMenuPresentation, saveMenuPresentation } from "./auramenu-designs.js";
 import { getHubStats } from "./hub-admin-stats.js";
 import { authenticatedCustomer } from './customer-accounts.ts';
@@ -13,7 +18,7 @@ import { checkResendHealth } from "./customer-confirmation.js";
 import { ensureMenuAccess, newMenuToken, tokenHash, menuTokenAccess } from "./menu-ownership.js";
 import { auraMenuCustomer, stagingMenuOrigin } from "./auramenu-connect.js";
 import { isEmailVerified } from "./customer-identity.js";
-import { capturePublication, ensurePublications } from "./auramenu-publications.js";
+import { capturePublication, ensurePublications, retainPublications } from "./auramenu-publications.js";
 import { ensureTeam } from "./auramenu-team.js";
 import { securityEvent } from "./security-policy.js";
 import { handleEmployeePortalApi } from "./employee-portal.js";
@@ -97,10 +102,7 @@ const TRACKABLE_EVENTS = new Set([
 const QUICKSITE_ORIGIN = "https://auradigital-builder.dhiamahouachi115.chatgpt.site";
 const QUICKSITE_BODY_BYTES = 96 * 1024;
 const AURAMENU_BODY_BYTES = 5 * 1024 * 1024;
-const AURAMENU_IMAGE_BYTES = 280 * 1024;
-const AURAMENU_IMAGE_DATA_CHARS = Math.ceil((AURAMENU_IMAGE_BYTES * 4) / 3) + 64;
 const AURAMENU_MAX_IMAGES = 12;
-const AURAMENU_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const AURAMENU_ORIGINS = new Set([
   "https://auramenu.space",
   "https://www.auramenu.space",
@@ -287,6 +289,7 @@ function mapNfcRequest(row, publicStatus = false) {
   if (publicStatus) return base;
   return {
     ...base,
+    ...(row.product_id ? { studioOrder: nfcOrderDetails(row) } : {}),
     cardLanguage: row.card_language,
     headline: row.headline,
     instructionText: row.instruction_text,
@@ -409,13 +412,15 @@ async function getNfcRequestStatus(request, db, id) {
 }
 
 async function handleNfcAdmin(request, db, id, actor) {
+  await ensureAuraMenuNfc(db);
+  const query = `SELECT n.*, ${nfcOrderColumns} FROM nfc_requests n LEFT JOIN auramenu_nfc_orders a ON a.request_id=n.id`;
   if (request.method === "GET" && !id) {
-    const rows = await db.prepare("SELECT * FROM nfc_requests ORDER BY created_at DESC LIMIT 100").all();
+    const rows = await db.prepare(query + ' ORDER BY n.created_at DESC LIMIT 100').all();
     return json({ requests: (rows.results || []).map((row) => mapNfcRequest(row)) }, 200, { "Cache-Control": "no-store" });
   }
   if (request.method !== "PATCH" || !id) return json({ error: "Not found." }, 404);
   const body = await readJson(request, ADMIN_BODY_BYTES);
-  const current = await db.prepare("SELECT * FROM nfc_requests WHERE id = ? LIMIT 1").bind(id).first();
+  const current = await db.prepare(query + " WHERE n.id = ? LIMIT 1").bind(id).first();
   if (!current) return json({ error: "NFC kart talebi bulunamadı." }, 404);
   if (body.action === "rotate-token") {
     if (actor.role !== "owner") return json({ error: "Owner access is required." }, 403);
@@ -434,9 +439,12 @@ async function handleNfcAdmin(request, db, id, actor) {
   }
   const ownerNote = body.ownerNote === undefined ? current.owner_note : qsClean(body.ownerNote, 500);
   const now = new Date().toISOString();
-  await db.prepare("UPDATE nfc_requests SET status = ?, payment_status = ?, owner_note = ?, updated_at = ?, approved_at = ?, revision = revision + 1 WHERE id = ?")
-    .bind(status, payment, ownerNote, now, status === "approved" ? (current.approved_at || now) : null, id).run();
-  const updated = await db.prepare("SELECT * FROM nfc_requests WHERE id = ? LIMIT 1").bind(id).first();
+  const update = db.prepare("UPDATE nfc_requests SET status = ?, payment_status = ?, owner_note = ?, updated_at = ?, approved_at = ?, revision = revision + 1 WHERE id = ? AND revision=?")
+    .bind(status, payment, ownerNote, now, status === "approved" ? (current.approved_at || now) : null, id, current.revision);
+  const fulfillment = nfcFulfillmentUpdate(db, current, body, status, payment);
+  const [saved] = await db.batch(fulfillment ? [update, fulfillment] : [update]);
+  if (!saved.meta?.changes) return json({ error: "Request changed. Reload before editing." }, 409);
+  const updated = await db.prepare(query + " WHERE n.id = ? LIMIT 1").bind(id).first();
   return json({ request: mapNfcRequest(updated) }, 200, { "Cache-Control": "no-store" });
 }
 async function proxyQuickSite(request, url) {
@@ -674,7 +682,7 @@ function normalizeAuraMenuCategories(value) {
       const itemName = qsClean(item.name, 100);
       if (!itemName) throw new ApiError(400, `${name} kategorisindeki ürün adını girin.`);
       const imageData = typeof item.imageData === "string" ? item.imageData.trim() : "";
-      if (imageData.length > AURAMENU_IMAGE_DATA_CHARS) {
+      if (imageData.length > MENU_IMAGE_DATA_CHARS) {
         throw new ApiError(413, "Ürün fotoğrafı çok büyük. Lütfen daha küçük bir fotoğraf seçin.");
       }
       itemCount += 1;
@@ -697,40 +705,6 @@ function normalizeAuraMenuCategories(value) {
   return categories;
 }
 
-function hasBytes(bytes, expected, offset = 0) {
-  return expected.every((value, index) => bytes[offset + index] === value);
-}
-
-function decodeAuraMenuImage(dataUrl) {
-  const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]*={0,2})$/i.exec(dataUrl);
-  if (!match) {
-    throw new ApiError(400, "Yalnızca JPG, PNG veya WebP ürün fotoğrafı yükleyebilirsiniz.");
-  }
-  const contentType = match[1].toLowerCase();
-  const encoded = match[2];
-  if (!AURAMENU_IMAGE_TYPES.has(contentType) || !encoded || encoded.length % 4 !== 0) {
-    throw new ApiError(400, "Ürün fotoğrafı geçersiz.");
-  }
-  let binary;
-  try {
-    binary = atob(encoded);
-  } catch {
-    throw new ApiError(400, "Ürün fotoğrafı geçersiz.");
-  }
-  if (!binary.length || binary.length > AURAMENU_IMAGE_BYTES) {
-    throw new ApiError(413, "Ürün fotoğrafı çok büyük. Lütfen daha küçük bir fotoğraf seçin.");
-  }
-  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
-  const valid =
-    (contentType === "image/jpeg" && hasBytes(bytes, [0xff, 0xd8, 0xff])) ||
-    (contentType === "image/png" && hasBytes(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) ||
-    (contentType === "image/webp" &&
-      hasBytes(bytes, [0x52, 0x49, 0x46, 0x46]) &&
-      hasBytes(bytes, [0x57, 0x45, 0x42, 0x50], 8));
-  if (!valid) throw new ApiError(400, "Ürün fotoğrafı içeriği geçersiz.");
-  return { contentType, bytes: bytes.buffer };
-}
-
 function prepareAuraMenuImages(categories, requestId, origin) {
   const images = [];
   for (const item of menuItems(categories)) {
@@ -740,7 +714,7 @@ function prepareAuraMenuImages(categories, requestId, origin) {
     if (images.length >= AURAMENU_MAX_IMAGES) {
       throw new ApiError(400, "Bir menü talebine en fazla 12 ürün fotoğrafı ekleyebilirsiniz.");
     }
-    const image = decodeAuraMenuImage(dataUrl);
+    const image = decodeMenuImage(dataUrl);
     const id = crypto.randomUUID();
     item.imageUrl = `${origin}/api/auramenu/images/${id}`;
     images.push({ id, requestId, ...image });
@@ -806,6 +780,9 @@ async function createAuraMenuRequest(request, db, corsHeaders, env, ctx) {
   const planId = body.planId || 'starter';
   const plan = Object.hasOwn(MENU_PLANS, planId) && !MENU_PLANS[planId].legacy ? MENU_PLANS[planId] : null;
   if (!plan) return json({ error: 'Choose a valid AuraMenu plan.' }, 400, corsHeaders);
+  if (body.expectedAmount !== undefined && body.expectedAmount !== plan.amount) {
+    return json({ error: 'The plan price changed. Review the current price before submitting.' }, 409, corsHeaders);
+  }
   assertMenuTemplate(templateId, menuDesignAccess(env, { planId: plan.id }));
   const presentation = isCollectionDesign(templateId) ? normalizeMenuPresentation(body) : null;
   await ensureMenuBilling(db);
@@ -878,6 +855,7 @@ async function createAuraMenuRequest(request, db, corsHeaders, env, ctx) {
     db.prepare("INSERT INTO auramenu_edit_access (menu_id, token_hash) VALUES (?, ?)").bind(id, await tokenHash(token)),
     db.prepare("INSERT INTO auramenu_menu_owners (menu_id, customer_id) VALUES (?, ?) ON CONFLICT(menu_id) DO NOTHING").bind(id, customer.id),
   ]);
+  queueImageMirrors(ctx, env, id, images);
   ctx.waitUntil(deliverRequestEmails(env,id).catch(()=>console.error(JSON.stringify({event:"request_email_processing_failed",requestId:id}))));
   return json({ token, request: { id, slug: requestedSlug, status: "pending", paymentStatus: "unpaid", billing: await menuBilling(db, id) } }, 201, {
     "Cache-Control": "no-store",
@@ -885,7 +863,8 @@ async function createAuraMenuRequest(request, db, corsHeaders, env, ctx) {
   });
 }
 
-async function getAuraMenuImage(request, db, id, corsHeaders) {
+async function getAuraMenuImage(request, env, id, corsHeaders) {
+  const db = env.DB;
   const row = await db.prepare("SELECT i.content_type, i.image_bytes, r.id AS menu_id, r.status, r.payment_status FROM auramenu_images i INNER JOIN auramenu_requests r ON r.id = i.request_id WHERE i.id = ? LIMIT 1")
     .bind(id).first();
   if (!row) return json({ error: "Fotoğraf bulunamadı." }, 404, corsHeaders);
@@ -894,26 +873,34 @@ async function getAuraMenuImage(request, db, id, corsHeaders) {
   if (!published && !(await getAuthenticatedAdmin(request, db)) && !(await menuTokenAccess(request, db, row.menu_id))) {
     return json({ error: "Not found." }, 404, corsHeaders);
   }
-  let imageBytes = null;
-  if (row.image_bytes instanceof ArrayBuffer) imageBytes = row.image_bytes;
-  else if (ArrayBuffer.isView(row.image_bytes)) {
-    imageBytes = row.image_bytes.buffer.slice(
-      row.image_bytes.byteOffset,
-      row.image_bytes.byteOffset + row.image_bytes.byteLength,
-    );
-  } else if (Array.isArray(row.image_bytes)) imageBytes = Uint8Array.from(row.image_bytes).buffer;
-  if (!imageBytes || !AURAMENU_IMAGE_TYPES.has(row.content_type)) {
+  const source = await readMenuImage(env, row, id);
+  if (!source || !MENU_IMAGE_TYPES.has(row.content_type)) {
     return json({ error: "Fotoğraf okunamadı." }, 500, corsHeaders);
   }
-  return new Response(imageBytes, {
-    headers: {
-      "Content-Type": row.content_type,
-      "Content-Length": String(imageBytes.byteLength),
-      "Cache-Control": published ? "public, max-age=60" : "no-store",
-      "X-Content-Type-Options": "nosniff",
-      ...corsHeaders,
-    },
+  const width = Number(new URL(request.url).searchParams.get('w'));
+  const headers = {
+    "Cache-Control": published ? "public, max-age=60" : "no-store",
+    "X-Content-Type-Options": "nosniff", ...corsHeaders,
+  };
+  if (width && env.AURAMENU_IMAGES) {
+    headers.Vary = headers.Vary ? headers.Vary + ', Accept' : 'Accept';
+    const copy = source.body instanceof ArrayBuffer ? source.body : source.body.tee();
+    if (Array.isArray(copy)) source.body = copy[1];
+    if (copy) {
+      try {
+        const transformed = await sizedMenuImage(env, Array.isArray(copy) ? copy[0] : copy, width, request.headers.get('Accept') || '');
+        if (transformed?.ok) {
+          return new Response(transformed.body, { headers: { ...headers, 'Content-Type': transformed.headers.get('Content-Type') } });
+        }
+      } catch {
+        // The original remains available if the image binding cannot transform it.
+      }
+    }
+  }
+  return new Response(source.body, {
+    headers: { ...headers, "Content-Type": row.content_type, "Content-Length": String(source.size) },
   });
+
 }
 
 async function getAuraMenuRequestStatus(request, db, id, corsHeaders) {
@@ -990,7 +977,7 @@ async function handleAuraMenuAdmin(request, db, id, env, admin) {
   const [, mutation] = await db.batch([capturePublication(db, id, current.revision), update,
     capturePublication(db, id, current.revision + 1, {
       action: current.status === 'approved' ? 'update' : 'publish', type: 'admin', actor: admin.id, afterUpdate: true,
-    }),
+    }), retainPublications(db, id, env),
   ]);
   if (!mutation.meta?.changes) return json({error:"Menu design changed. Reload before approving."},409);
   await purgeCachedMenu(current.slug, new URL(request.url).origin);
@@ -1137,13 +1124,25 @@ export default {
           return json({
             selfBuildPrice: MENU_PLANS.starter.amount,
             plans: OFFERED_MENU_PLANS,
+            nfcProducts: AURAMENU_NFC_PRODUCTS,
             managedBuildPrice: Number.isFinite(managedBuildPrice) && managedBuildPrice > 0 ? managedBuildPrice : 2500,
-            currency: "TRY",
+            currency: AURAMENU_CURRENCY,
           }, 200, {
             ...corsHeaders,
             "Cache-Control": "public, max-age=30, stale-while-revalidate=300",
           });
         }
+
+        const eventRoute = /^\/api\/auramenu\/sites\/([a-z0-9-]{1,80})\/analytics$/.exec(url.pathname);
+        if (eventRoute && request.method === 'POST') return await recordMenuAnalytics(request, env, eventRoute[1], corsHeaders);
+        const analytics = /^\/api\/auramenu\/account\/menus\/([a-f0-9-]+)\/analytics$/i.exec(url.pathname);
+        if (analytics) return await reportMenuAnalytics(request, env, analytics[1], corsHeaders);
+
+        const orderQuote = /^\/api\/auramenu\/sites\/([a-z0-9-]{1,80})\/order-quote$/.exec(url.pathname);
+        if (orderQuote && request.method === 'POST') return await quoteAuraMenuOrder(request, env, orderQuote[1], corsHeaders);
+
+        const studioNfc = /^\/api\/auramenu\/account\/menus\/([a-f0-9-]+)\/nfc$/i.exec(url.pathname);
+        if (studioNfc) return await handleAuraMenuNfc(request, env, ctx, studioNfc[1], corsHeaders);
 
         // /register is the builder's path: on auramenu.space an older edge worker (not in this repo) intercepts
         // POST /requests and demands an AuraPops email code. Both paths run the same AuraDigital-account check.
@@ -1156,7 +1155,7 @@ export default {
 
         const auraMenuImage = url.pathname.match(/^\/api\/auramenu\/images\/([a-f0-9-]+)$/i);
         if (auraMenuImage && request.method === "GET") {
-          return await getAuraMenuImage(request, env.DB, auraMenuImage[1], corsHeaders);
+          return await getAuraMenuImage(request, env, auraMenuImage[1], corsHeaders);
         }
 
         const auraMenuStatus = url.pathname.match(/^\/api\/auramenu\/requests\/([a-f0-9-]+)$/i);

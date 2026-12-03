@@ -1,3 +1,4 @@
+import { MENU_IMAGE_DATA_CHARS, decodeMenuImage, queueImageMirrors } from './auramenu-media.js';
 import { assertMenuTemplate, isCollectionDesign, premiumIds, menuDesignAccess, standardDesignsEnabled, normalizeItemMetadata, normalizeCategoryMetadata, menuItems, normalizeMenuPresentation, getMenuPresentation } from "./auramenu-designs.js";
 import { menuBilling } from './menu-billing.js';
 import { ApiError, json, readJson } from './http.js';
@@ -5,7 +6,7 @@ import { getAuthenticatedAdmin, sameOrigin } from './security.js';
 import { ensureMenuAccess as ensure, tokenHash as sha256, menuTokenAccess as requireToken, menuOwnerAccess, newMenuToken } from './menu-ownership.js';
 import { auraMenuCustomer, linkMenuOwner, stagingMenuOrigin } from './auramenu-connect.js';
 import { purgeCachedMenu } from './menu-cache.js';
-import { capturePublication, ensurePublications, livePublication, publicationSummary, revisionColumns, revisionPresentation } from './auramenu-publications.js';
+import { capturePublication, ensurePublications, livePublication, publicationSummary, retainPublications, revisionColumns, revisionPresentation } from './auramenu-publications.js';
 
 const ORIGINS = new Set([
   'https://auramenu.space',
@@ -17,9 +18,6 @@ const ORIGINS = new Set([
   'https://app.auradigital.ink',
 ]);
 const BODY_BYTES = 5 * 1024 * 1024;
-const IMAGE_BYTES = 280 * 1024;
-const IMAGE_CHARS = Math.ceil((IMAGE_BYTES * 4) / 3) + 64;
-const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const ACCESS_PRICE = 100;
 const MAX_ACCESS_DAYS = 30;
 
@@ -115,36 +113,6 @@ async function accessFor(db, id) {
   return db.prepare('SELECT * FROM auramenu_edit_access WHERE menu_id = ? LIMIT 1').bind(id).first();
 }
 
-function hasBytes(bytes, expected, offset = 0) {
-  return expected.every((v, i) => bytes[offset + i] === v);
-}
-
-function decodeImage(dataUrl) {
-  const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]*={0,2})$/i.exec(String(dataUrl || '').trim());
-  if (!match) throw new ApiError(400, 'Yalnızca JPG, PNG veya WebP fotoğraf yükleyebilirsiniz.');
-  const contentType = match[1].toLowerCase();
-  const encoded = match[2];
-  if (!IMAGE_TYPES.has(contentType) || !encoded || encoded.length % 4 !== 0 || encoded.length > IMAGE_CHARS) {
-    throw new ApiError(400, 'Fotoğraf geçersiz veya çok büyük.');
-  }
-  let binary;
-  try {
-    binary = atob(encoded);
-  } catch {
-    throw new ApiError(400, 'Fotoğraf geçersiz.');
-  }
-  if (!binary.length || binary.length > IMAGE_BYTES) throw new ApiError(400, 'Fotoğraf çok büyük.');
-  const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
-  const valid =
-    (contentType === 'image/jpeg' && hasBytes(bytes, [0xff, 0xd8, 0xff])) ||
-    (contentType === 'image/png' && hasBytes(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) ||
-    (contentType === 'image/webp' &&
-      hasBytes(bytes, [0x52, 0x49, 0x46, 0x46]) &&
-      hasBytes(bytes, [0x57, 0x45, 0x42, 0x50], 8));
-  if (!valid) throw new ApiError(400, 'Fotoğraf içeriği geçersiz.');
-  return { contentType, bytes: bytes.buffer };
-}
-
 function normalizeCategories(value) {
   if (!Array.isArray(value) || value.length < 1 || value.length > 12) {
     throw new ApiError(400, '1 ile 12 kategori olmalıdır.');
@@ -184,16 +152,17 @@ function normalizeCategories(value) {
 }
 
 async function replaceImages(db, id, revision, categories, origin) {
-  const inserts = [];
+  const inserts = [], images = [];
   for (const item of menuItems(categories)) {
     if (!item.imageData) {
       delete item.imageData;
       continue;
     }
-    const image = decodeImage(item.imageData);
+    const image = decodeMenuImage(item.imageData);
     delete item.imageData;
     const imageId = crypto.randomUUID();
     item.imageUrl = `${origin}/api/auramenu/images/${imageId}`;
+    images.push({ id: imageId, ...image });
     inserts.push(
       db.prepare(`INSERT INTO auramenu_images (id, request_id, content_type, image_bytes)
         SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM auramenu_requests WHERE id=? AND revision=?)`)
@@ -201,10 +170,10 @@ async function replaceImages(db, id, revision, categories, origin) {
     );
   }
   if (inserts.length > 12) throw new ApiError(400, "At most 12 images per update.");
-  return inserts;
+  return { inserts, images };
 }
 
-export async function handleAuraMenuDashboard(request, env) {
+export async function handleAuraMenuDashboard(request, env, ctx) {
   const u = new URL(request.url);
   if (!u.pathname.startsWith('/api/auramenu/dashboard') && !u.pathname.startsWith('/api/admin/auramenu-access')) {
     return null;
@@ -270,8 +239,10 @@ export async function handleAuraMenuDashboard(request, env) {
       if (!version && request.method === 'GET') {
         const before = Number(u.searchParams.get('before') || Number.MAX_SAFE_INTEGER);
         if (!Number.isSafeInteger(before) || before < 1) throw new ApiError(400, 'Invalid revision cursor.');
-        const { results } = await db.prepare(`SELECT revision,published_at,action,actor_type,actor_id,source_revision
-          FROM auramenu_publications WHERE menu_id=? AND revision<? ORDER BY revision DESC LIMIT 31`).bind(id, before).all();
+        const { results } = await db.prepare(`SELECT p.revision,p.published_at,p.action,p.actor_type,p.actor_id,p.source_revision,
+          c.full_name AS actor_name FROM auramenu_publications p LEFT JOIN customer_users c
+          ON p.actor_type='customer' AND p.actor_id=c.id
+          WHERE p.menu_id=? AND p.revision<? ORDER BY p.revision DESC LIMIT 31`).bind(id, before).all();
         return json({ revisions: results.slice(0, 30).map(publicationSummary),
           nextBefore: results.length === 31 ? results[29].revision : null }, 200, privateHeaders);
       }
@@ -284,7 +255,13 @@ export async function handleAuraMenuDashboard(request, env) {
           menu: { ...publicMenu({ ...row, ...content, revision: version }), ...JSON.parse(snapshot.presentation_json) } }, 200, privateHeaders);
       }
       if (!['owner', 'manager'].includes(access.role)) return json({ error: 'Only an owner or manager can restore a menu.' }, 403, privateHeaders);
-      const { expectedRevision } = await readJson(request, 512);
+      const proxiedSameOrigin = request.headers.get('Sec-Fetch-Site') === 'same-origin' &&
+        Boolean(request.headers.get('Origin') && headers['Access-Control-Allow-Origin']);
+      if (!sameOrigin(request) && !proxiedSameOrigin) return json({ error: 'Invalid publication origin.' }, 403, privateHeaders);
+      const { expectedRevision, publish } = await readJson(request, 512);
+      if (publish !== true || !Number.isSafeInteger(expectedRevision)) {
+        return json({ error: 'Explicit publication confirmation and the current revision are required.' }, 400, privateHeaders);
+      }
       if (expectedRevision !== row.revision || row.status !== 'approved' || row.payment_status !== 'paid' || (billing && !billing.active)) {
         return json({ error: 'The public menu or subscription changed. Reload before restoring.' }, 409, privateHeaders);
       }
@@ -292,11 +269,24 @@ export async function handleAuraMenuDashboard(request, env) {
       const now = new Date().toISOString();
       const [,,mutation] = await db.batch([
         capturePublication(db, id, row.revision),
-        revisionPresentation(db, id, row.revision, snapshot.presentation_json, true),
+        // Stage presentation changes inside the same batch. Update the row
+        // only when that statement matched the current revision and access.
+        db.prepare(`INSERT INTO auramenu_design_settings(menu_id,presentation_json)
+          SELECT r.id, p.presentation_json FROM auramenu_requests r
+          JOIN auramenu_publications p ON p.menu_id=r.id AND p.revision=?
+          WHERE r.id=? AND r.revision=? AND ${livePublication}
+          AND (SELECT plan_id FROM auramenu_billing WHERE menu_id=r.id) IS ?
+          AND (EXISTS (SELECT 1 FROM auramenu_menu_owners WHERE menu_id=r.id AND customer_id=?)
+            OR EXISTS (SELECT 1 FROM auramenu_menu_members WHERE menu_id=r.id AND customer_id=? AND role='manager'))
+          ON CONFLICT(menu_id) DO UPDATE SET presentation_json=excluded.presentation_json`)
+          .bind(version, id, row.revision, billing?.planId || null, customer.id, customer.id),
         db.prepare(`UPDATE auramenu_requests AS r SET ${revisionColumns.map(column => column + '=?').join(',')},
-          updated_at=?, revision=revision+1 WHERE id=? AND revision=? AND ${livePublication}`)
+          updated_at=?, revision=revision+1 WHERE id=? AND revision=? AND changes()=1`)
           .bind(...revisionColumns.map(column => content[column]), now, id, row.revision),
         capturePublication(db, id, row.revision + 1, { action: 'restore', type: 'customer', actor: customer.id, source: version, afterUpdate: true }),
+        db.prepare(`INSERT INTO auramenu_restore_audit(menu_id,revision,source_revision,actor_id,restored_at)
+          SELECT ?,?,?,?,? WHERE changes()=1`).bind(id, row.revision + 1, version, customer.id, now),
+        retainPublications(db, id, env),
       ]);
       if (!mutation.meta?.changes) return json({ error: 'The public menu changed. Reload before restoring.' }, 409, privateHeaders);
       await purgeCachedMenu(row.slug, u.origin);
@@ -324,6 +314,7 @@ export async function handleAuraMenuDashboard(request, env) {
       ).bind(now, now, id, row.revision, id, billing.planId, now);
       const [result] = await env.DB.batch([update,
         capturePublication(env.DB, id, row.revision + 1, { action: 'publish', type: 'customer', actor: customer?.id, afterUpdate: true }),
+        retainPublications(env.DB, id, env),
       ]);
       if (!result.meta?.changes) return json({ error: 'Menu or subscription changed. Reload before publishing.' }, 409, headers);
       await purgeCachedMenu(row.slug, u.origin);
@@ -371,6 +362,9 @@ export async function handleAuraMenuDashboard(request, env) {
         );
       }
       const submitted = await readJson(request, BODY_BYTES);
+      if (submitted.expectedRevision !== undefined && submitted.expectedRevision !== row.revision) {
+        return json({ error: 'The menu changed. Reload before saving.' }, 409, headers);
+      }
       // Editors may change menu content only; everything else keeps its current value.
       const body = tokenAccess.role === 'editor' ? { categories: submitted.categories } : submitted;
       const contentOnly = tokenAccess.role === 'editor';
@@ -379,7 +373,7 @@ export async function handleAuraMenuDashboard(request, env) {
       });
       const categories = normalizeCategories(body.categories);
       await ensurePublications(env.DB);
-      const imageInserts = await replaceImages(env.DB, id, row.revision, categories, new URL(request.url).origin);
+      const { inserts: imageInserts, images } = await replaceImages(env.DB, id, row.revision, categories, new URL(request.url).origin);
       const presentation = isCollectionDesign(template) && !contentOnly ? normalizeMenuPresentation(body) : null;
       const lang = ['tr', 'en', 'ar'].includes(String(body.menuLanguage))
         ? String(body.menuLanguage)
@@ -418,8 +412,10 @@ export async function handleAuraMenuDashboard(request, env) {
         capturePublication(env.DB, id, row.revision + 1, {
           action: 'update', type: customer ? 'customer' : 'legacy-token', actor: customer?.id, afterUpdate: true,
         }),
+        retainPublications(env.DB, id, env),
       ]);
       if (!result[operations.length].meta?.changes) return json({ error: 'The menu changed. Reload before saving.' }, 409, headers);
+      queueImageMirrors(ctx, env, id, images);
       const updated = await rowFor(env.DB,id);
       await purgeCachedMenu(updated?.slug || row.slug, new URL(request.url).origin);
 

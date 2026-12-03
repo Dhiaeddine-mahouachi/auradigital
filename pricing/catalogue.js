@@ -1,3 +1,5 @@
+import { OFFERED_MENU_PLANS } from './auramenu.js';
+
 // Approved public AuraDigital TRY catalogue. Do not duplicate prices in page templates.
 // Historical customer invoices/subscriptions and existing international rate settings are separate.
 export const catalogue = {
@@ -58,7 +60,11 @@ export const catalogue = {
     {id:"crm", name:"Lightweight CRM module", price:14500, minRank:2},
   ],
   other: [
-    {id:"auramenu-self", name:"AuraMenu self-service", price:1599, billing:"once"},
+    ...OFFERED_MENU_PLANS.map(plan => ({
+      id: plan.id === "starter" ? "auramenu-self" : "auramenu-" + plan.id,
+      name: "AuraMenu " + plan.name, price: plan.amount,
+      billing: plan.interval === "yearly" ? "year" : "month",
+    })),
     {id:"auramenu-managed", name:"AuraMenu done-for-you", price:2500, from:true, billing:"once"},
     {id:"nfc-card", name:"Standard NFC card", price:700, from:true, billing:"once"},
     {id:"erp-maintenance", name:"Custom ERP maintenance / support", price:2500, from:true, billing:"month"},

@@ -1,3 +1,4 @@
+import { pruneMenuAnalytics } from './auramenu-analytics.js';
 import { translateSiteCopy } from './site-translation.js';
 import { handleBusinessHub } from './business-hub.js';
 import { handleCustomerIdentity } from './customer-identity.js';
@@ -97,7 +98,7 @@ const router = {
     if (auraPopsAdminResponse) return auraPopsAdminResponse;
     const workspaceResponse = await handleAdminWorkspace(request, env);
     if (workspaceResponse) return workspaceResponse;
-    const dashboardResponse = await handleAuraMenuDashboard(request, env);
+    const dashboardResponse = await handleAuraMenuDashboard(request, env, ctx);
     if (dashboardResponse) return dashboardResponse;
 
     const seoAssetResponse = await serveSeoAsset(request, env);
@@ -109,7 +110,10 @@ const router = {
 
 export default {
   async scheduled(controller, env, ctx) {
-    if (controller.cron === "0 3 * * *") ctx.waitUntil(cleanupAiData(env));
+    if (controller.cron === "0 3 * * *") {
+      ctx.waitUntil(cleanupAiData(env));
+      ctx.waitUntil(pruneMenuAnalytics(env));
+    }
     ctx.waitUntil(deliverRequestEmails(env));
   },
   async fetch(request, env, ctx) {

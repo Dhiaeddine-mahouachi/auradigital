@@ -120,14 +120,14 @@ class Component extends DCLogic {
     const L = (en, tr, ar, href) => ({ label: { en, tr, ar }[l], href });
     const contactLink = L('Contact us', 'Bize ulaşın', 'تواصل معنا', 'Contact.dc.html');
     if (has(['price', 'cost', 'how much', 'fiyat', 'ücret', 'ne kadar', 'kaç para', 'سعر', 'كم', 'تكلفة', 'الأسعار']))
-      return R("Website packages (one-time, TRY):\n• Launch — ₺6,750 (up to 3 pages)\n• Growth — ₺13,400 (4–10 pages, premium design)\n• System — ₺22,400 (dashboard, logins)\nCare plans from ₺1,950/month · AuraMenu from ₺1,599 · NFC card ₺700. Taxes and scope are confirmed in your proposal.",
-        "Web sitesi paketleri (tek seferlik, TL):\n• Launch — ₺6.750 (3 sayfaya kadar)\n• Growth — ₺13.400 (4–10 sayfa, premium tasarım)\n• System — ₺22.400 (panel, kullanıcı girişi)\nBakım planları aylık ₺1.950'den · AuraMenu ₺1.599'dan · NFC kart ₺700. Vergi ve kapsam teklifte netleşir.",
-        "باقات المواقع (دفعة واحدة، ليرة تركية):\n• Launch — ₺6,750 (حتى 3 صفحات)\n• Growth — ₺13,400 (4–10 صفحات، تصميم مميز)\n• System — ₺22,400 (لوحة تحكم وتسجيل دخول)\nخطط الصيانة من ₺1,950 شهرياً · AuraMenu من ₺1,599 · بطاقة NFC ₺700. الضرائب والنطاق تُؤكد في العرض.",
+      return R("Website packages (one-time, TRY):\n• Launch — ₺6,750 (up to 3 pages)\n• Growth — ₺13,400 (4–10 pages, premium design)\n• System — ₺22,400 (dashboard, logins)\nCare plans from ₺1,950/month · AuraMenu Standard from @MENU_STANDARD@/month · NFC card ₺700. Taxes and scope are confirmed in your proposal.",
+        "Web sitesi paketleri (tek seferlik, TL):\n• Launch — ₺6.750 (3 sayfaya kadar)\n• Growth — ₺13.400 (4–10 sayfa, premium tasarım)\n• System — ₺22.400 (panel, kullanıcı girişi)\nBakım planları aylık ₺1.950'den · AuraMenu Standard @MENU_STANDARD@/ay'dan · NFC kart ₺700. Vergi ve kapsam teklifte netleşir.",
+        "باقات المواقع (دفعة واحدة، ليرة تركية):\n• Launch — ₺6,750 (حتى 3 صفحات)\n• Growth — ₺13,400 (4–10 صفحات، تصميم مميز)\n• System — ₺22,400 (لوحة تحكم وتسجيل دخول)\nخطط الصيانة من ₺1,950 شهرياً · AuraMenu Standard من @MENU_STANDARD@ شهرياً · بطاقة NFC ₺700. الضرائب والنطاق تُؤكد في العرض.",
         [L('See packages', 'Paketleri gör', 'عرض الباقات', 'Packages.dc.html'), L('Service Shop', 'Hizmet Mağazası', 'متجر الخدمات', 'Shop.dc.html')]);
     if (has(['menu', 'restaurant', 'cafe', 'café', 'qr', 'menü', 'restoran', 'kafe', 'مطعم', 'قائمة', 'منيو', 'مقهى']))
-      return R("For restaurants and cafés: AuraMenu, a QR digital menu in Turkish, English and Arabic. Self-service ₺1,599 or done-for-you ₺2,500 (one-time). Next steps: a website and WhatsApp orders.",
-        "Restoran ve kafeler için AuraMenu: Türkçe, İngilizce ve Arapça QR dijital menü. Kendin yap ₺1.599, biz yapalım ₺2.500 (tek seferlik). Sonra web sitesi ve WhatsApp siparişleri.",
-        "للمطاعم والمقاهي: AuraMenu، قائمة رقمية بكود QR بالتركية والإنجليزية والعربية. خدمة ذاتية ₺1,599 أو ننفذها لك بـ ₺2,500 (دفعة واحدة).",
+      return R("For restaurants and cafés: AuraMenu, a QR digital menu in Turkish, English and Arabic. Standard @MENU_STANDARD@/month, Premium @MENU_PREMIUM@/month, and Annual Standard @MENU_ANNUAL@/year. Next steps: a website and WhatsApp orders.",
+        "Restoran ve kafeler için AuraMenu: Türkçe, İngilizce ve Arapça QR dijital menü. Standard aylık @MENU_STANDARD@ ve Premium aylık @MENU_PREMIUM@. Yıllık Standard @MENU_ANNUAL@. Sonra web sitesi ve WhatsApp siparişleri.",
+        "للمطاعم والمقاهي: AuraMenu، قائمة رقمية بكود QR بالتركية والإنجليزية والعربية. Standard بسعر @MENU_STANDARD@ شهرياً، وPremium بسعر @MENU_PREMIUM@ شهرياً، وStandard سنوي بسعر @MENU_ANNUAL@.",
         [L('Explore AuraMenu', "AuraMenu'yü incele", 'اكتشف AuraMenu', 'AuraMenu.dc.html'), L('auramenu.space', 'auramenu.space', 'auramenu.space', 'https://auramenu.space')]);
     if (has(['whatsapp', 'bot', 'automat', 'otomasyon', 'otomatik', 'واتساب', 'أتمتة', 'رد آلي']))
       return R("We build scoped WhatsApp automation: instant replies, prices and hours, bookings and lead capture, through the official WhatsApp Cloud API. The scope is agreed with you first.",

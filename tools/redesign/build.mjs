@@ -7,10 +7,16 @@ import { build as esbuild } from 'esbuild';
 import { h } from 'preact';
 import renderToString from 'preact-render-to-string';
 import * as runtime from './runtime.js';
+import { MENU_PLANS, AURAMENU_NFC_PRODUCTS } from '../../pricing/auramenu.js';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 const [designDir, repoDir] = process.argv.slice(2);
+const priceText = (amount, locale = 'en-US') => '₺' + new Intl.NumberFormat(locale).format(amount);
+const standardPrice = priceText(MENU_PLANS.starter.amount);
+const premiumPrice = priceText(MENU_PLANS.pro.amount);
+const annualPrice = priceText(MENU_PLANS.annual.amount);
+const reviewPrice = priceText(AURAMENU_NFC_PRODUCTS.find(product => product.id === 'review-card').amount);
 const VERSION = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
 
 const ROUTES = {
@@ -23,7 +29,7 @@ const PAGES = [
   ['Solutions', 'solutions.html', 'Solutions — AuraDigital', 'Websites, Google Maps visibility, ads, WhatsApp automation and AuraHub for growing businesses. See how a project runs, from free call to launch.'],
   ['Shop', 'service-shop.html', 'Service Shop — AuraDigital', 'Websites, care plans, ads, AuraMenu and NFC review cards with clear prices. Swipe 58 NFC card designs, add to cart and pay securely from your account.'],
   ['Packages', 'packages.html', 'Packages & prices — AuraDigital', 'Launch ₺6,750 · Growth ₺13,400 · System ₺22,400. Care plans from ₺1,950/month.'],
-  ['AuraMenu', 'aura-menu.html', 'AuraMenu — QR digital menus — AuraDigital', 'QR digital menus in Turkish, English and Arabic. Self-service ₺1,599 or done-for-you ₺2,500.'],
+  ['AuraMenu', 'aura-menu.html', 'AuraMenu — QR digital menus — AuraDigital', `QR digital menus in Turkish, English and Arabic. Standard starts at ${standardPrice}/month.`],
   ['Work', 'portfolio.html', 'Our work — AuraDigital', 'Live websites, Google profiles and ads for real businesses, plus our own products: AuraMenu, Bent Walad and more.'],
   ['Help', 'help.html', 'Help Center — AuraDigital', 'Answers about websites, AuraHub, payments, AuraMenu and WhatsApp automation.'],
   ['About', 'about.html', 'About — AuraDigital', 'AuraDigital combines its own AI with a hands-on team working in English, Turkish and Arabic. Every client gets AuraHub to follow each step.'],
@@ -51,7 +57,12 @@ const BLOBS = {
 
 Object.assign(BLOBS, JSON.parse(fs.readFileSync(path.join(HERE, 'blobs-extra.json'), 'utf8')));
 function localize(src) {
-  let s = src;
+  let s = src
+    .replaceAll('@MENU_STANDARD@', standardPrice)
+    .replaceAll('@MENU_PREMIUM@', premiumPrice)
+    .replaceAll('@MENU_ANNUAL@', annualPrice)
+    .replaceAll('@MENU_STANDARD_AMOUNT@', String(MENU_PLANS.starter.amount))
+    .replaceAll('@MENU_REVIEW@', reviewPrice);
   for (const [file, route] of Object.entries(ROUTES)) s = s.split(file).join(route);
   s = s.split('https://auradigitalworks.com/aura-weddings').join('/aura-weddings');
   for (const p of ['/shop/cards/', '/shop/cart', '/shop', '/account']) s = s.split('https://auradigitalworks.com' + p).join(p);

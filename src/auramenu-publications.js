@@ -27,6 +27,11 @@ export async function ensurePublications(db) {
     presentation_json TEXT NOT NULL CHECK(json_valid(presentation_json)),
     PRIMARY KEY (menu_id, revision)
   )`).run();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS auramenu_restore_audit (
+    menu_id TEXT NOT NULL REFERENCES auramenu_requests(id) ON DELETE CASCADE,
+    revision INTEGER NOT NULL, source_revision INTEGER NOT NULL, actor_id TEXT NOT NULL,
+    restored_at TEXT NOT NULL, PRIMARY KEY (menu_id, revision)
+  )`).run();
   ready.add(db);
 }
 
@@ -54,6 +59,16 @@ export function revisionPresentation(db, id, version, json, liveOnly = false) {
 export function publicationSummary(row) {
   return {
     revision: row.revision, publishedAt: row.published_at, action: row.action,
-    actorType: row.actor_type, actorId: row.actor_id, sourceRevision: row.source_revision,
+    actorType: row.actor_type, actorId: row.actor_id, actorName: row.actor_name || null, sourceRevision: row.source_revision,
   };
+}
+
+// Keep the most recent published versions per menu. Audit records and image
+// objects have independent lifecycles.
+export function retainPublications(db, menuId, env) {
+  const configured = Number(env.AURAMENU_PUBLICATION_RETENTION);
+  const limit = Number.isInteger(configured) && configured >= 2 && configured <= 500 ? configured : 50;
+  return db.prepare(`DELETE FROM auramenu_publications WHERE menu_id=? AND revision IN (
+    SELECT revision FROM auramenu_publications WHERE menu_id=? ORDER BY revision DESC LIMIT -1 OFFSET ?
+  )`).bind(menuId, menuId, limit);
 }

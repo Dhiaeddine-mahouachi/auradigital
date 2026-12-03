@@ -119,7 +119,8 @@ async function renderNfc(){
     <td><span class="pill ${item.paymentStatus==="paid"?"ok":"warn"}">${item.paymentStatus==="paid"?"Paid":"Unpaid"}</span></td>
     <td><div class="row-actions">
       <button class="btn btn-light btn-sm" data-nfc-details="${esc(item.id)}">Design details</button>
-      <a class="btn btn-light btn-sm" href="/nfc-status?id=${encodeURIComponent(item.id)}" target="_blank" rel="noopener noreferrer">Customer status</a>
+      ${item.studioOrder ? `<span class="pill">${esc(item.studioOrder.fulfillment)}</span>`
+        : `<a class="btn btn-light btn-sm" href="/nfc-status?id=${encodeURIComponent(item.id)}" target="_blank" rel="noopener noreferrer">Customer status</a>`}
       <button class="btn btn-light btn-sm" data-nfc-pay="${esc(item.id)}">${item.paymentStatus==="paid"?"Mark unpaid":"Payment received"}</button>
       <button class="btn btn-dark btn-sm" data-nfc-approve="${esc(item.id)}" ${item.paymentStatus!=="paid"||item.status==="approved"?"disabled":""}>Approve → green</button>
       <button class="btn btn-danger btn-sm" data-nfc-reject="${esc(item.id)}">Request changes</button>
@@ -141,6 +142,8 @@ async function renderNfc(){
 function showNfcDetails(item){
   if(!item)return;
   const destination=safeLink(item.destinationUrl);
+  const order = item.studioOrder;
+  const next = { requested: "processing", processing: "shipped", shipped: "delivered" }[order?.fulfillment];
   const icon=item.cardType==="reviews"?"★":item.cardType==="menu"?"▦":"↗";
   $("modalTitle").textContent=item.businessName+" · NFC design";
   $("modalForm").innerHTML=`<div class="request-details span-2">
@@ -156,12 +159,21 @@ function showNfcDetails(item){
       <div><dt>QR backup</dt><dd>${item.showQr?"Yes":"No"}</dd></div><div><dt>Colors</dt><dd>${esc(item.backgroundColor)} · ${esc(item.accentColor)} · ${esc(item.textColor)}</dd></div>
       <div><dt>Contact</dt><dd>${esc(item.contactName)} · ${esc(item.contactPhone)}</dd></div><div><dt>Email / city</dt><dd>${esc(item.email||"—")} · ${esc(item.city||"—")}</dd></div>
       <div><dt>Payment reference</dt><dd>${esc(item.paymentReference||"—")}</dd></div><div><dt>Created</dt><dd>${esc(new Date(item.createdAt).toLocaleString())}</dd></div>
+      ${order ? `<div><dt>AuraMenu / product</dt><dd>${esc(order.menuId)} · ${esc(order.productId)}</dd></div>
+        <div><dt>Delivery address / first table</dt><dd>${esc(order.deliveryAddress)} · ${esc(order.tableStart ?? "—")}</dd></div>` : ""}
       <div><dt>Customer notes</dt><dd>${esc(item.notes||"—")}</dd></div><div><dt>Status</dt><dd>${esc(item.status)} · ${esc(item.paymentStatus)}</dd></div>
     </dl>
     <label>Owner note<textarea id="nfcOwnerNote" maxlength="500">${esc(item.ownerNote||"")}</textarea></label>
   </div>
-  <div class="modal-actions"><button type="button" id="saveNfcNote" class="btn btn-dark">Save note</button><button type="button" id="closeNfcDetails" class="btn btn-light">Close</button></div>`;
+  <div class="modal-actions"><button type="button" id="saveNfcNote" class="btn btn-dark">Save note</button>
+    ${next && item.status === "approved" && item.paymentStatus === "paid" ?
+      `<button type="button" id="advanceNfc" class="btn btn-dark">Mark ${esc(next)}</button>` : ""}<button type="button" id="closeNfcDetails" class="btn btn-light">Close</button></div>`;
   state.editing=null;$("modal").classList.remove("hidden");$("modal").setAttribute("aria-hidden","false");
+  $("advanceNfc")?.addEventListener("click", async () => {
+    if (!confirm("Mark this Studio order as " + next + "?")) return;
+    await updateNfc(item.id, { fulfillment: next });
+    closeModal();
+  });
   $("closeNfcDetails").addEventListener("click",closeModal);$("saveNfcNote").addEventListener("click",async()=>{await updateNfc(item.id,{ownerNote:$("nfcOwnerNote").value},false);closeModal();await renderNfc()});
 }
 

@@ -1,4 +1,5 @@
 import { ApiError } from './http.js';
+import { MENU_PLANS } from '../pricing/auramenu.js';
 
 const legacy = ['modern','orbit','maison','taste3d'];
 export const standardIds = Object.freeze(Array.from({length:15},(_,index) => 'std-' + String(index+1).padStart(2,'0')));
@@ -22,10 +23,11 @@ export const standardDesignsEnabled = env => env.AURAMENU_STANDARD_ENABLED === '
 export function menuDesignAccess(env,{id,billing,pending = false,paid = false,planId} = {}) {
   const standardOn = standardDesignsEnabled(env), premiumOn = env.AURAMENU_PREMIUM_ENABLED === 'true';
   const plan = planId || billing?.planId;
-  if (plan === 'pro') return {standard:false,premium:premiumOn};
+  if (Object.hasOwn(MENU_PLANS, plan) && MENU_PLANS[plan].designTier === 'premium') return {standard:false,premium:premiumOn};
   const eligiblePeriod = pending || (paid && billing?.active);
-  const grants = typeof env.AURAMENU_PREMIUM_MENU_IDS === 'string' ? env.AURAMENU_PREMIUM_MENU_IDS : '';
-  const granted = premiumOn && Boolean(id && plan === 'onetime' && eligiblePeriod && grants.split(',').some(grant => grant.trim() === id));
+  const grants = String((plan === 'annual'
+    ? env.AURAMENU_ANNUAL_PREMIUM_MENU_IDS : env.AURAMENU_PREMIUM_MENU_IDS) || '');
+  const granted = premiumOn && Boolean(id && ['onetime', 'annual'].includes(plan) && eligiblePeriod && grants.split(',').some(grant => grant.trim() === id));
   return {standard:standardOn || granted,premium:granted};
 }
 
@@ -73,9 +75,11 @@ export function normalizeItemMetadata(item) {
   for (const key of ['ingredients','allergens','dietary']) {
     if (Array.isArray(item[key])) result[key] = item[key].slice(0,20).map(value => localText(value,100)).filter(Boolean);
   }
-  if (Array.isArray(item.variants)) {
-    result.variants = item.variants.slice(0,20).filter(isObject).map(value => ({
-      name:localText(value.name,100),price:clean(value.price,40),currency:/^[A-Z]{3}$/.test(value.currency) ? value.currency : '',
+  for (const key of ['variants', 'extras']) {
+    if (!Array.isArray(item[key])) continue;
+    result[key] = item[key].slice(0, 20).filter(isObject).map(value => ({
+      name: localText(value.name, 100), price: clean(String(value.price ?? ''), 40),
+      currency: /^[A-Z]{3}$/.test(value.currency) ? value.currency : '',
     }));
   }
   const imageSmall = safeUrl(item.imageSmall);

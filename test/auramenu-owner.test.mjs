@@ -20,6 +20,9 @@ test('menus belong to the AuraDigital account that claims them; other accounts a
   }), env, { waitUntil() {} });
   assert.equal((await call('/api/settings')).status, 200);
   sqlite.exec(await readFile(new URL('../migrations/0041_auramenu_design_settings.sql', import.meta.url), 'utf8'));
+  for (const migration of ['0043_auramenu_publications.sql', '0044_auramenu_restore_audit.sql']) {
+    sqlite.exec(await readFile(new URL('../migrations/' + migration, import.meta.url), 'utf8'));
+  }
   await ensureCustomers(DB);
   async function account(email, verified = true) {
     const id = crypto.randomUUID(), raw = (crypto.randomUUID() + crypto.randomUUID()).replaceAll('-', '');
@@ -117,14 +120,21 @@ test('menus belong to the AuraDigital account that claims them; other accounts a
   assert.equal(preview.categories[0].items[0].price, '90');
   const savedImage = new URL(preview.categories[0].items[0].imageUrl).pathname;
   assert.equal((await call(savedImage)).status, 200);
-  assert.equal((await call(original, 'POST', { expectedRevision: before.revision }, a)).status, 409);
+  assert.equal((await call(original, 'POST', { expectedRevision: published.revision }, a)).status, 400);
+  assert.equal((await call(original, 'POST', { expectedRevision: before.revision, publish: true }, a)).status, 409);
+  assert.equal((await call(original, 'POST', { expectedRevision: published.revision, publish: true }, {
+    ...a, Origin: 'https://auramenu.space',
+  })).status, 403);
+  assert.equal((await call(original, 'POST', { expectedRevision: published.revision, publish: true }, b)).status, 401);
   assert.equal((await (await call(publicPath)).json()).menu.revision, published.revision);
-  assert.equal((await call(original, 'POST', { expectedRevision: published.revision }, a)).status, 200);
+  assert.equal((await call(original, 'POST', { expectedRevision: published.revision, publish: true }, a)).status, 200);
   const restored = (await (await call(publicPath)).json()).menu;
   assert.equal(restored.revision, published.revision + 1);
   assert.deepEqual(restored.categories, before.categories);
   assert.equal((await call(savedImage)).status, 200);
   assert.equal((await (await call(history, 'GET', undefined, a)).json()).revisions[0].sourceRevision, before.revision);
+  assert.equal(sqlite.prepare('SELECT source_revision FROM auramenu_restore_audit WHERE menu_id=? AND revision=?')
+    .get(secondMenu.id, restored.revision).source_revision, before.revision);
 
   // Reopen an isolated backup through the Worker with an independent D1 adapter.
   const directory = await mkdtemp(join(tmpdir(), 'auramenu-recovery-'));
@@ -133,6 +143,8 @@ test('menus belong to the AuraDigital account that claims them; other accounts a
   const accountId = sqlite.prepare('SELECT id FROM customer_users WHERE email=?').get('b@test.test').id;
   const ownerId = sqlite.prepare('SELECT customer_id FROM auramenu_menu_owners WHERE menu_id=?').get(secondMenu.id).customer_id;
   sqlite.prepare("INSERT INTO auramenu_menu_members(menu_id,customer_id,role,added_by) VALUES (?,?,'editor',?)").run(secondMenu.id, accountId, ownerId);
+  assert.equal((await call(original, 'GET', undefined, b)).status, 200);
+  assert.equal((await call(original, 'POST', { expectedRevision: restored.revision, publish: true }, b)).status, 403);
   await backup(sqlite, file);
   const recovered = new DatabaseSync(file);
   t.after(() => recovered.close());
@@ -144,6 +156,17 @@ test('menus belong to the AuraDigital account that claims them; other accounts a
   assert.equal(recoveredDashboard.billing.active, true);
   assert.equal((await use(app, savedImage)).status, 200);
   assert.equal((await (await use(app, history, a)).json()).revisions.length, 3);
+  // A second update enforces the configured bound and keeps the restore audit and assets.
+  env.AURAMENU_PUBLICATION_RETENTION = '2';
+  const currentDashboard = '/api/auramenu/dashboard/' + secondMenu.id;
+  assert.equal((await call(currentDashboard, 'PATCH', { expectedRevision: published.revision }, a)).status, 409);
+  const nextUpdate = await call(currentDashboard, 'PATCH', { expectedRevision: restored.revision,
+    categories: restored.categories }, a);
+  assert.equal(nextUpdate.status, 200);
+  assert.equal((await (await call(history, 'GET', undefined, a)).json()).revisions.length, 2);
+  assert.equal((await call(original, 'GET', undefined, a)).status, 404);
+  assert.equal(sqlite.prepare('SELECT COUNT(*) AS count FROM auramenu_restore_audit').get().count, 1);
+  assert.equal((await call(savedImage)).status, 200);
   if (process.env.AURAMENU_ROLLBACK_ENTRY) {
     const previous = (await import(pathToFileURL(process.env.AURAMENU_ROLLBACK_ENTRY))).default;
     assert.deepEqual((await (await use(previous, publicPath)).json()).menu, restored);
