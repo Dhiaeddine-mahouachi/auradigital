@@ -1,4 +1,6 @@
-import { MENU_IMAGE_DATA_CHARS, MENU_IMAGE_TYPES, decodeMenuImage, queueImageMirrors, readMenuImage, sizedMenuImage } from './auramenu-media.js';
+import { handleAuraMenuAuri } from './auramenu-auri.js';
+import { menuOperationalHealth } from './auramenu-monitoring.js';
+import { MENU_IMAGE_DATA_CHARS, MENU_IMAGE_TYPES, decodeMenuImage, maintainMenuMedia, mediaWriteError, queueImageMirrors, readMenuImage, sizedMenuImage, validateMenuImage } from './auramenu-media.js';
 import { recordMenuAnalytics, reportMenuAnalytics } from './auramenu-analytics.js';
 import { quoteAuraMenuOrder } from './auramenu-orders.js';
 import { ensureAuraMenuNfc, handleAuraMenuNfc, nfcFulfillmentUpdate, nfcOrderColumns, nfcOrderDetails } from './auramenu-nfc.js';
@@ -804,6 +806,7 @@ async function createAuraMenuRequest(request, db, corsHeaders, env, ctx) {
 
   const id = crypto.randomUUID();
   const images = prepareAuraMenuImages(categories, id, new URL(request.url).origin);
+  await Promise.all(images.map(image => validateMenuImage(env, image)));
   const requestInsert = db.prepare("INSERT INTO auramenu_requests (id, slug, template_id, interface_language, menu_language, business_name, tagline, description, address, business_phone, whatsapp, opening_hours, currency, contact_name, contact_phone, email, city, payment_reference, categories_json, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
     .bind(
       id,
@@ -854,7 +857,7 @@ async function createAuraMenuRequest(request, db, corsHeaders, env, ctx) {
     ...(presentation ? [saveMenuPresentation(db,id,presentation)] : []),
     db.prepare("INSERT INTO auramenu_edit_access (menu_id, token_hash) VALUES (?, ?)").bind(id, await tokenHash(token)),
     db.prepare("INSERT INTO auramenu_menu_owners (menu_id, customer_id) VALUES (?, ?) ON CONFLICT(menu_id) DO NOTHING").bind(id, customer.id),
-  ]);
+  ]).catch(mediaWriteError);
   queueImageMirrors(ctx, env, id, images);
   ctx.waitUntil(deliverRequestEmails(env,id).catch(()=>console.error(JSON.stringify({event:"request_email_processing_failed",requestId:id}))));
   return json({ token, request: { id, slug: requestedSlug, status: "pending", paymentStatus: "unpaid", billing: await menuBilling(db, id) } }, 201, {
@@ -873,6 +876,10 @@ async function getAuraMenuImage(request, env, id, corsHeaders) {
   if (!published && !(await getAuthenticatedAdmin(request, db)) && !(await menuTokenAccess(request, db, row.menu_id))) {
     return json({ error: "Not found." }, 404, corsHeaders);
   }
+  if (env.AURAMENU_MEDIA) {
+    const verification = await db.prepare('SELECT sha256 FROM auramenu_media_verifications WHERE image_id=?').bind(id).first();
+    row.sha256 = verification?.sha256;
+  }
   const source = await readMenuImage(env, row, id);
   if (!source || !MENU_IMAGE_TYPES.has(row.content_type)) {
     return json({ error: "Fotoğraf okunamadı." }, 500, corsHeaders);
@@ -882,7 +889,7 @@ async function getAuraMenuImage(request, env, id, corsHeaders) {
     "Cache-Control": published ? "public, max-age=60" : "no-store",
     "X-Content-Type-Options": "nosniff", ...corsHeaders,
   };
-  if (width && env.AURAMENU_IMAGES) {
+  if ([192, 480, 960].includes(width) && env.AURAMENU_IMAGES && /image\/(?:webp|avif)/.test(request.headers.get("Accept") || "")) {
     headers.Vary = headers.Vary ? headers.Vary + ', Accept' : 'Accept';
     const copy = source.body instanceof ArrayBuffer ? source.body : source.body.tee();
     if (Array.isArray(copy)) source.body = copy[1];
@@ -1067,15 +1074,7 @@ export default {
       });
     }
 
-    if (url.pathname === "/api/auramenu/health" && request.method === "GET") {
-      const headers = { "Cache-Control": "no-store" };
-      try {
-        await env.DB.prepare("SELECT 1 FROM auramenu_requests LIMIT 1").first();
-        return json({ status: "ok" }, 200, headers);
-      } catch {
-        return json({ status: "unavailable" }, 503, headers);
-      }
-    }
+    if (url.pathname === '/api/auramenu/health' && request.method === 'GET') return menuOperationalHealth(env);
 
     try {
       await ensureSchema(env.DB);
@@ -1140,6 +1139,9 @@ export default {
 
         const orderQuote = /^\/api\/auramenu\/sites\/([a-z0-9-]{1,80})\/order-quote$/.exec(url.pathname);
         if (orderQuote && request.method === 'POST') return await quoteAuraMenuOrder(request, env, orderQuote[1], corsHeaders);
+
+        const auriMenu = /^\/api\/auramenu\/account\/menus\/([a-f0-9-]{36})\/auri\/(preview|confirm)$/i.exec(url.pathname);
+        if (auriMenu) return await handleAuraMenuAuri(request, env, auriMenu[1], auriMenu[2], corsHeaders);
 
         const studioNfc = /^\/api\/auramenu\/account\/menus\/([a-f0-9-]+)\/nfc$/i.exec(url.pathname);
         if (studioNfc) return await handleAuraMenuNfc(request, env, ctx, studioNfc[1], corsHeaders);
@@ -1330,6 +1332,21 @@ export default {
         return response;
       }
 
+      if (url.pathname === '/api/admin/auramenu-health' && request.method === 'GET') {
+        const admin = await getAuthenticatedAdmin(request, env.DB);
+        return admin?.role === 'owner' ? menuOperationalHealth(env, true) : json({ error: 'Owner session required.' }, 403);
+      }
+      if (url.pathname === '/api/admin/auramenu-media' && request.method === 'POST') {
+        const admin = await getAuthenticatedAdmin(request, env.DB);
+        if (admin?.role !== 'owner' || !sameOrigin(request)) return json({ error: 'Owner session required.' }, 403);
+        const options = await readJson(request, 4096);
+        if (options.dryRun === false && options.confirm !== options.operation) {
+          return json({ error: 'Explicit maintenance confirmation required.' }, 400);
+        }
+        const result = await maintainMenuMedia(env, options);
+        await auditAction(env.DB, admin, 'media:' + options.operation, 'auramenu', '', request);
+        return json(result, 200, { 'Cache-Control': 'no-store' });
+      }
       const auraMenuAdmin = url.pathname.match(/^\/api\/admin\/auramenu(?:\/([a-f0-9-]+))?$/i);
       if (auraMenuAdmin) {
         const response = await handleAuraMenuAdmin(request, env.DB, auraMenuAdmin[1] || null, env, admin);

@@ -1,3 +1,4 @@
+import { deliverPublicationAlerts } from './auramenu-monitoring.js';
 import { pruneMenuAnalytics } from './auramenu-analytics.js';
 import { translateSiteCopy } from './site-translation.js';
 import { handleBusinessHub } from './business-hub.js';
@@ -115,6 +116,7 @@ export default {
       ctx.waitUntil(pruneMenuAnalytics(env));
     }
     ctx.waitUntil(deliverRequestEmails(env));
+    ctx.waitUntil(deliverPublicationAlerts(env).catch(() => console.error('AuraMenu alert check failed')));
   },
   async fetch(request, env, ctx) {
     try {

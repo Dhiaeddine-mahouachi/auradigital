@@ -228,6 +228,8 @@
       "preview_urls": false,
       "routes": [],
       "triggers": { "crons": [] },
+      "r2_buckets": [{ "binding": "AURAMENU_MEDIA", "bucket_name": "auramenu-commercial-staging-images" }],
+      "images": { "binding": "AURAMENU_IMAGES" },
       "secrets": { "required": [] },
       "d1_databases": [{
         "binding": "DB",

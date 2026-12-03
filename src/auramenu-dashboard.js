@@ -1,4 +1,4 @@
-import { MENU_IMAGE_DATA_CHARS, decodeMenuImage, queueImageMirrors } from './auramenu-media.js';
+import { MENU_IMAGE_DATA_CHARS, decodeMenuImage, mediaWriteError, queueImageMirrors, validateMenuImage } from './auramenu-media.js';
 import { assertMenuTemplate, isCollectionDesign, premiumIds, menuDesignAccess, standardDesignsEnabled, normalizeItemMetadata, normalizeCategoryMetadata, menuItems, normalizeMenuPresentation, getMenuPresentation } from "./auramenu-designs.js";
 import { menuBilling } from './menu-billing.js';
 import { ApiError, json, readJson } from './http.js';
@@ -151,8 +151,8 @@ function normalizeCategories(value) {
   return categories;
 }
 
-async function replaceImages(db, id, revision, categories, origin) {
-  const inserts = [], images = [];
+async function replaceImages(env, id, revision, categories, origin) {
+  const db = env.DB, inserts = [], images = [];
   for (const item of menuItems(categories)) {
     if (!item.imageData) {
       delete item.imageData;
@@ -170,6 +170,7 @@ async function replaceImages(db, id, revision, categories, origin) {
     );
   }
   if (inserts.length > 12) throw new ApiError(400, "At most 12 images per update.");
+  await Promise.all(images.map(image => validateMenuImage(env, image)));
   return { inserts, images };
 }
 
@@ -373,7 +374,7 @@ export async function handleAuraMenuDashboard(request, env, ctx) {
       });
       const categories = normalizeCategories(body.categories);
       await ensurePublications(env.DB);
-      const { inserts: imageInserts, images } = await replaceImages(env.DB, id, row.revision, categories, new URL(request.url).origin);
+      const { inserts: imageInserts, images } = await replaceImages(env, id, row.revision, categories, new URL(request.url).origin);
       const presentation = isCollectionDesign(template) && !contentOnly ? normalizeMenuPresentation(body) : null;
       const lang = ['tr', 'en', 'ar'].includes(String(body.menuLanguage))
         ? String(body.menuLanguage)
@@ -413,7 +414,7 @@ export async function handleAuraMenuDashboard(request, env, ctx) {
           action: 'update', type: customer ? 'customer' : 'legacy-token', actor: customer?.id, afterUpdate: true,
         }),
         retainPublications(env.DB, id, env),
-      ]);
+      ]).catch(mediaWriteError);
       if (!result[operations.length].meta?.changes) return json({ error: 'The menu changed. Reload before saving.' }, 409, headers);
       queueImageMirrors(ctx, env, id, images);
       const updated = await rowFor(env.DB,id);
