@@ -74,6 +74,25 @@ test('verification and recovery emails link to AuraMenu-branded pages on the Aur
   assert.match(sent[2].text, /https:\/\/aura\.test\/hub\/reset#token=/);
 });
 
+test('staging identity mail fails closed and sends only to the configured recipient', async (t) => {
+  const f = await hubFixture();
+  const approved = await f.user('approved@test.test');
+  const other = await f.user('other@test.test');
+  Object.assign(f.env, { AURA_ENVIRONMENT: 'staging', RESEND_API_KEY: 'fixture', CUSTOMER_EMAIL_ENABLED: 'true' });
+  const sent = [];
+  t.mock.method(globalThis, 'fetch', async (_, init) => {
+    sent.push(JSON.parse(init.body));
+    return new Response('{}');
+  });
+  assert.equal((await (await f.call('/api/customer/capabilities')).json()).email, false);
+  assert.equal((await f.call('/api/customer/send-verification', approved, 'POST', {})).status, 503);
+  f.env.CUSTOMER_EMAIL_STAGING_RECIPIENT = 'APPROVED@test.test';
+  assert.equal((await (await f.call('/api/customer/capabilities')).json()).email, true);
+  assert.equal((await f.call('/api/customer/send-verification', other, 'POST', {})).status, 403);
+  assert.equal((await f.call('/api/customer/send-verification', approved, 'POST', {})).status, 200);
+  assert.deepEqual(sent.map(email => email.to), [['approved@test.test']]);
+});
+
 test('Google failures from an AuraMenu sign-in return to AuraMenu, not the AuraDigital Hub', async () => {
   const f = await hubFixture();
   const next = '/api/auramenu/connect?challenge=' + 'A'.repeat(43) + '&state=' + 'b'.repeat(20);

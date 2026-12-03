@@ -252,7 +252,7 @@
         "GROWTH_OS_ENABLED": "true",
         "CUSTOMER_IDENTITY_ENABLED": "true",
         "GOOGLE_LOGIN_ENABLED": "false",
-        "CUSTOMER_EMAIL_ENABLED": "false",
+        "CUSTOMER_EMAIL_ENABLED": "true",
         "CUSTOMER_AUTH_ORIGIN": "https://auradigital-staging.dhiamahouachi2025.workers.dev"
       }
     }

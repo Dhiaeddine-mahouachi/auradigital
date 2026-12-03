@@ -21,8 +21,15 @@ export function identityOrigin(env) {
  if(u.protocol!=='https:'||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw new ApiError(503,'Customer identity origin is not configured.');
  return u.origin;
 }
+function customerEmailEnabled(env) {
+ return env.CUSTOMER_EMAIL_ENABLED==='true'&&!!env.RESEND_API_KEY&&
+  (env.AURA_ENVIRONMENT!=='staging'||!!env.CUSTOMER_EMAIL_STAGING_RECIPIENT?.trim());
+}
 export async function sendIdentityEmail(env,email,subject,text,key) {
- if(!env.RESEND_API_KEY || env.CUSTOMER_EMAIL_ENABLED!=='true')throw new ApiError(503,'Customer email delivery is not configured and verified.');
+ if(!customerEmailEnabled(env))throw new ApiError(503,'Customer email delivery is not configured and verified.');
+ if(env.AURA_ENVIRONMENT==='staging'&&email.trim().toLowerCase()!==env.CUSTOMER_EMAIL_STAGING_RECIPIENT.trim().toLowerCase()){
+  throw new ApiError(403,'This address is not approved for staging email.');
+ }
  let response;
  try{response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`,'Content-Type':'application/json','Idempotency-Key':key},body:JSON.stringify({from:'AuraDigital <noreply@auradigitalworks.com>',to:[email],subject,text}),signal:AbortSignal.timeout(10000)});}catch{throw new ApiError(503,'Email delivery is temporarily unavailable.');}
  if(!response.ok){await response.body?.cancel();throw new ApiError(503,'Email delivery is temporarily unavailable.');}
@@ -230,7 +237,7 @@ export async function handleCustomerIdentity(request,env) {
   if(!user)throw new ApiError(401,'Sign in to your AuraDigital account.');
   return json({verified:await isEmailVerified(env.DB,user)});
  }
- if(path==='/api/customer/capabilities'&&request.method==='GET')return json({growth:env.GROWTH_OS_ENABLED==='true',google:env.GOOGLE_LOGIN_ENABLED==='true'&&!!env.GOOGLE_CLIENT_ID&&!!env.GOOGLE_CLIENT_SECRET,email:env.CUSTOMER_EMAIL_ENABLED==='true'&&!!env.RESEND_API_KEY,turnstile:turnstileSiteKey(env)});
+ if(path==='/api/customer/capabilities'&&request.method==='GET')return json({growth:env.GROWTH_OS_ENABLED==='true',google:env.GOOGLE_LOGIN_ENABLED==='true'&&!!env.GOOGLE_CLIENT_ID&&!!env.GOOGLE_CLIENT_SECRET,email:customerEmailEnabled(env),turnstile:turnstileSiteKey(env)});
  if(['/api/customer/google/start','/api/customer/google/callback'].includes(path)) {
   if(request.method!=='GET')throw new ApiError(405,'Method not allowed.');return googleRedirecting(request,env);
  }
