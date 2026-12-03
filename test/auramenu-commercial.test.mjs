@@ -26,7 +26,7 @@ test('NFC fulfillment, authoritative order quotes and tenant analytics use the r
   const created = await call('/api/auramenu/register', 'POST', { planId: 'starter', templateId: 'std-01',
     businessName: 'Test Bistro', contactPhone: '5555555555', slug: 'test-bistro', whatsapp: '+90 555 555 5555',
     categories: [{ name: 'Food', items: [
-      { name: '=Soup', price: '90', variants: [{ name: { en: 'Large', ar: 'كبير' }, price: '110' }],
+      { name: '=Soup', price: '90', translations: { name: { fr: 'Soupe' }, description: { fr: 'Avec du pain' } }, variants: [{ name: { en: 'Large', ar: 'كبير' }, price: '110' }],
         extras: [{ name: { en: 'Bread', ar: 'خبز' }, price: '12.50' }] },
       { name: 'Fish', price: '120', available: false },
     ] }],
@@ -42,6 +42,8 @@ test('NFC fulfillment, authoritative order quotes and tenant analytics use the r
   const publish = await call('/api/admin/auramenu/' + id, 'PATCH', { status: 'approved', paymentStatus: 'paid' }, admin);
   assert.equal(publish.status, 200);
   const { menu } = await (await call(publicBase)).json();
+  const french = menu.categories[0].items[0].translations;
+  assert.deepEqual(french, { name: { fr: 'Soupe' }, description: { fr: 'Avec du pain' } });
 
   const quote = { revision: menu.revision, language: 'ar', mode: 'dine-in', table: '12',
     notes: 'بلا ملح', lines: [{ id: 'c0-0', variant: 0, extras: [0], quantity: 2, price: 1 }] };
