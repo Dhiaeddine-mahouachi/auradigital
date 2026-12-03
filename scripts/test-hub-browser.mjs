@@ -19,6 +19,17 @@ const button=(page,name)=>page.getByRole('button',{name,exact:true});
 const heading=(page,name)=>page.getByRole('heading',{name,exact:true});
 const requestPath=(url)=>new URL(url).searchParams.get('request');
 try {
+ const login=await pageAt();
+ let workspaceRequests=0;
+ await login.route('**/api/hub/workspaces', route => {
+  workspaceRequests++;
+  return route.fulfill({status:503,json:{error:'Workspaces are temporarily unavailable.'}});
+ });
+ await login.goto(base+'/hub/login');
+ await login.locator('#auth-form input[name=email]').waitFor();
+ assert.equal(workspaceRequests,0,'signed-out users can open login during a workspace outage');
+ await login.close();
+
  const desktop=await pageAt({viewport:{width:1320,height:960}});
  await desktop.goto(base+'/account/signup');
  await desktop.waitForURL('**/hub/signup');

@@ -1309,7 +1309,18 @@ async function load(){
 }
 async function start(){
  if(['verify','reset','forgot','confirm-email'].includes(route)){render();return;}
- authCapabilities=await api('/api/customer/capabilities','GET',undefined,{timeout:6000}).catch(()=>({}));
+ const capabilitiesRequest=api('/api/customer/capabilities','GET',undefined,{timeout:6000}).catch(()=>({}));
+ if(route==='login'||route==='signup'){
+  // Sign-in has no workspace dependency. An existing session can resume its
+  // original destination without waiting for workspace data either.
+  const [capabilities,session]=await Promise.all([
+   capabilitiesRequest,
+   api('/api/customer/session','GET',undefined,{timeout:6000}).catch(()=>({user:null})),
+  ]);
+  authCapabilities=capabilities;
+  if(!session.user){render();return;}
+  if(resumeShop())return;
+ }else authCapabilities=await capabilitiesRequest;
  await load();
 }
 start();
