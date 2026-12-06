@@ -69,12 +69,10 @@ try {
     });
     await page.goto(origin+'/admin/index.html',{waitUntil:'domcontentloaded'});
     await page.locator('#dashboardView:not(.hidden)').waitFor();
-    await page.locator('#content .cc-request-panel').waitFor();
+    // Admin 3 home: requests inbox card lists existing requests.
+    await page.locator('#content [data-slot="inbox"] .ax-card').waitFor();
     assert.ok(await page.locator('#content').innerText().then(t=>t.includes('Test Cafe')),'Existing request should render');
-    const goRequests = page.locator('#content .cc-primary[data-destination="requests"]');
-    assert.equal(await goRequests.isDisabled(),false);
-    await goRequests.click();
-    await page.waitForFunction(()=>location.hash==='#requests');
+    await openGroup(page,'requests',mobile);
     await page.locator('#content .cc-request-links').waitFor();
     await page.locator('#content .cc-link[data-destination="auramenu"]').click();
     await page.waitForFunction(()=>location.hash==='#auramenu');

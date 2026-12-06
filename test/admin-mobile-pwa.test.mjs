@@ -23,7 +23,8 @@ test("admin page declares PWA metadata, safe-area viewport and loads the mobile 
   assert.match(html, /apple-touch-icon/);
   assert.match(html, /name="theme-color"/);
   const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
-  assert.ok(scripts.at(-1).startsWith("/admin/mobile-shell.js"), "mobile shell must load after admin.js and panels");
+  assert.ok(scripts.at(-1).startsWith("/admin/app.js"), "app shell must load after admin.js and panels");
+  assert.ok(scripts.some(src => src.startsWith("/admin/theme-boot.js")), "theme is applied before first paint");
   assert.doesNotMatch(html, /<script>(?!<)/, "no inline scripts (CSP script-src 'self')");
 });
 
@@ -63,7 +64,7 @@ test("service worker never intercepts or caches API, cross-origin or non-GET tra
 
 test("service worker caches only static admin shell files", async () => {
   const { listeners, cache } = await loadWorker();
-  const event = fetchEvent("https://auradigitalworks.com/admin/mobile-shell.js?v=1");
+  const event = fetchEvent("https://auradigitalworks.com/admin/app.js?v=1");
   listeners.fetch(event);
   assert.ok(event.responded);
   await event.responded;
@@ -75,16 +76,22 @@ test("service worker caches only static admin shell files", async () => {
   assert.match(sw, /startsWith\("\/api\/"\)\) return false/);
 });
 
-test("mobile shell CSS meets touch, safe-area, reduced-motion and RTL requirements", async () => {
-  const css = await read("admin/mobile-shell.css");
-  assert.match(css, /--ad-touch:44px/);
+test("design system meets touch, safe-area, theme, reduced-motion and RTL requirements", async () => {
+  const css = await read("admin/aura-ui.css");
+  assert.match(css, /--touch:44px/);
   assert.match(css, /env\(safe-area-inset-bottom/);
   assert.match(css, /prefers-reduced-motion:reduce/);
-  assert.match(css, /prefers-color-scheme:dark/);
+  assert.match(css, /html\[data-theme="light"\]\{/);
+  assert.match(css, /html\[data-theme="dark"\]\{/);
   assert.doesNotMatch(css, /(?<![-\w])(margin|padding)-(left|right)\s*:/, "use logical properties for RTL");
   assert.doesNotMatch(css, /[{;]\s*(left|right)\s*:/, "use inset-inline for RTL");
-  const js = await read("admin/mobile-shell.js");
-  for (const tab of ["Home", "CRM", "Products", "Auri", "More"]) assert.match(js, new RegExp(`"${tab}"\\]`));
-  assert.doesNotMatch(js, /localStorage/, "no persistent client storage of business data");
+  const js = await read("admin/app.js");
+  for (const tab of ["home", "inbox", "new", "customers", "more"]) assert.match(js, new RegExp(`data-tab="${tab}"`));
+  const storageKeys = [...js.matchAll(/pref\.(?:get|set)\("([^"]+)"/g)].map(m => m[1]).concat([...js.matchAll(/const THEME_KEY = "([^"]+)"/g)].map(m => m[1]));
+  assert.ok(storageKeys.length >= 3);
+  for (const key of storageKeys) assert.match(key, /^aura-admin-(theme|sidebar|nav-closed)$/, "only UI preferences may be stored on the device: " + key);
+  assert.equal((js.match(/localStorage\./g) || []).length, 2, "localStorage is only touched by the pref helper");
   assert.match(js, /controllerchange", \(\) => \{ if \(updateAccepted/, "first service-worker install must not reload the page");
+  const boot = await read("admin/theme-boot.js");
+  assert.match(boot, /aura-admin-theme/);
 });

@@ -52,12 +52,14 @@ try {
   });
   await page.goto(origin+"/admin/index.html",{waitUntil:"domcontentloaded"});
   await page.locator("#dashboardView:not(.hidden)").waitFor();
-  await page.locator("#content .cc-request-panel").waitFor();
+  await page.locator("#content [data-kpis] .ax-kpi-value").first().waitFor();
   if(role==="owner"){
-    await page.locator('#content .cc-action[data-destination="staff"]').click();
+    // Admin 3: "New" menu → Employee dashboard opens the creation form.
+    await page.locator("#ax-new").click();
+    await page.locator('.ax-menu-pop [data-action="employee"]').click();
     await page.locator("#staff-create:not([hidden])").waitFor();
     await page.goBack();
-    await page.locator("#content .cc-request-panel").waitFor();
+    await page.locator("#content [data-kpis] .ax-kpi-value").first().waitFor();
   }
   await page.locator('#sideNav [data-view="operations"]').click();
   await page.locator("#content h2").filter({hasText:"Sales Pipeline"}).first().waitFor();

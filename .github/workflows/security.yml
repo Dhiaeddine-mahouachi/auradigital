@@ -38,6 +38,8 @@ jobs:
           trap 'kill "$admin_test_pid" 2>/dev/null || true' EXIT
           curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4196/admin/index.html > /dev/null
           ADMIN_CONTROL_TEST_ORIGIN=http://127.0.0.1:4196 node scripts/test-admin-control-center-browser.mjs
+      - name: Test Admin 3 interface at phone, tablet and desktop widths in light and dark themes
+        run: node scripts/test-admin-ui-browser.mjs
       - name: Test Operations Center and employee dashboard creation
         run: |
           python3 -m http.server 4197 --bind 127.0.0.1 > /tmp/aura-ops-tests.log 2>&1 &
