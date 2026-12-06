@@ -13,6 +13,7 @@
   <link rel="apple-touch-icon" href="/admin/icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="/admin/icons/icon-192.png" />
   <meta name="robots" content="noindex,nofollow" />
+  <script src="/admin/theme-boot.js?v=20261207"></script>
   <title>AuraDigital Admin</title>
   <style>
     :root{--ink:#101516;--muted:#687272;--line:#dfe5e2;--paper:#f4f7f4;--card:#fff;--accent:#1b9aaa;--dark:#0b1c1f;--dark2:#163438;--ok:#13795b;--danger:#b42318;--warn:#b36b00}
@@ -83,18 +84,53 @@
   <link rel="stylesheet" href="/admin/control-center.css?v=202611261144" />
   <link rel="stylesheet" href="/redesign/fonts.css" />
   <link rel="stylesheet" href="/admin/crm.css?v=20261121" />
-  <link rel="stylesheet" href="/admin/mobile-shell.css?v=20261206" />
+  <link rel="stylesheet" href="/admin/aura-ui.css?v=20261207" />
 </head>
 <body>
+  <a class="ax-skip" href="#content">Skip to content</a>
   <section id="loginView" class="login-wrap">
-    <div class="login-card"><div class="mark">A<span>·</span></div><h1>AuraDigital Admin</h1><p>Private control center for your website, clients, sales and recurring business.</p><form id="loginForm"><label>Username<input id="username" type="text" autocomplete="username" required minlength="3" maxlength="64" value="owner" placeholder="owner"></label><label>Password<input id="password" type="password" autocomplete="current-password" required placeholder="Enter your password"></label><button id="loginBtn" class="btn btn-dark" type="submit">Sign in</button></form><div id="loginNotice" class="notice"></div></div>
+    <div class="ax-login">
+      <div class="ax-login-art" aria-hidden="true">
+        <img src="/admin/icons/icon-192.png" alt="" width="56" height="56">
+        <h2>Run all of AuraDigital<br>from one place.</h2>
+        <p>Requests, customers, money and your team, in light or dark.</p>
+        <ul><li>Unified requests inbox</li><li>Live revenue &amp; invoices</li><li>Activity across every product</li></ul>
+      </div>
+      <div class="login-card">
+        <div class="ax-login-brand"><img src="/admin/icons/icon-192.png" alt="AuraDigital" width="40" height="40"><span>AuraDigital <b>Admin</b></span></div>
+        <h1>Welcome back</h1>
+        <p>Sign in to your private control center.</p>
+        <form id="loginForm"><label>Username<input id="username" type="text" autocomplete="username" required minlength="3" maxlength="64" value="owner" placeholder="owner"></label><label>Password<input id="password" type="password" autocomplete="current-password" required placeholder="Enter your password"></label><button id="loginBtn" class="btn btn-dark" type="submit">Sign in</button></form>
+        <div id="loginNotice" class="notice" role="status"></div>
+      </div>
+    </div>
   </section>
 
   <div id="dashboardView" class="shell hidden">
-    <aside><div><div class="brand">Aura<span>Digital</span></div><div class="admin-label">Control center</div></div><nav id="sideNav"></nav><div class="aside-foot">AuraDigital Control Center<br>All your existing tools, one workspace.</div></aside>
+    <aside id="ax-sidebar" class="ax-sidebar" aria-label="Sidebar">
+      <div class="ax-brand">
+        <img src="/admin/icons/icon-192.png" alt="" width="30" height="30">
+        <div class="ax-brand-text"><div class="brand">Aura<span>Digital</span></div><div class="admin-label">Admin</div></div>
+        <button type="button" id="ax-collapse" class="ax-icon-btn" aria-label="Collapse sidebar" aria-pressed="false"></button>
+      </div>
+      <button type="button" class="ax-search-trigger" data-palette aria-label="Search or jump to (Ctrl K)"><span class="ax-ico" data-icon="search"></span><span class="ax-search-label">Search or jump to…</span><kbd>⌘K</kbd></button>
+      <nav id="sideNav" aria-label="Main"></nav>
+      <div class="aside-foot"><div id="currentUser" class="user-chip"></div></div>
+    </aside>
     <main>
-      <div class="topbar"><div><h1 id="pageTitle">Overview</h1><p id="pageSubtitle">Your business at a glance.</p></div><div class="top-actions"><input id="cc-global-search" type="search" aria-label="Search dashboard requests" placeholder="Search customers, requests..." autocomplete="off"><select id="mobileNav" class="mobile-nav" aria-label="Dashboard section"></select><div id="currentUser" class="user-chip"></div><button id="logoutBtn" class="btn btn-light">Log out</button></div></div>
-      <div id="content"></div>
+      <header class="topbar">
+        <div class="ax-heading"><nav id="ax-crumbs" class="ax-crumbs" aria-label="Breadcrumb"></nav><h1 id="pageTitle">Home</h1><p id="pageSubtitle"></p></div>
+        <div class="top-actions">
+          <input id="cc-global-search" class="ax-legacy-search" type="search" aria-label="Filter this page" placeholder="Filter this page…" autocomplete="off">
+          <select id="mobileNav" class="mobile-nav" aria-hidden="true" tabindex="-1"></select>
+          <button type="button" class="ax-icon-btn ax-topsearch" data-palette aria-label="Search"><span class="ax-ico" data-icon="search"></span></button>
+          <button type="button" id="ax-theme" class="ax-icon-btn" aria-label="Switch theme"></button>
+          <button type="button" id="ax-bell" class="ax-icon-btn" aria-label="Requests needing action"><span class="ax-ico" data-icon="bell"></span><span class="ax-dotcount" hidden></span></button>
+          <button type="button" id="ax-new" class="ax-btn ax-btn-primary"><span class="ax-ico" data-icon="plus"></span><span>New</span></button>
+          <button id="logoutBtn" class="ax-icon-btn" type="button" aria-label="Log out" title="Log out"><span class="ax-ico" data-icon="logout"></span></button>
+        </div>
+      </header>
+      <div id="content" tabindex="-1"></div>
     </main>
   </div>
 
@@ -103,9 +139,9 @@
   <script src="/admin/control-center.js?v=202611261120"></script>
   <script src="/admin/staff-panel.js?v=20261122-yessine"></script>
   <script src="/admin/ops-panel.js?v=20261120"></script>
-  <script src="/admin/admin.js"></script>
+  <script src="/admin/admin.js?v=20261207"></script>
   <script src="/admin/menu-access-panel.js"></script>
   <script src="/admin/aurapops-panel.js"></script>
-  <script src="/admin/mobile-shell.js?v=20261206e"></script>
+  <script src="/admin/app.js?v=20261207"></script>
 </body>
 </html>

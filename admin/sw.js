@@ -9,11 +9,11 @@
  *  - A new version waits until the user accepts the update (SKIP_WAITING).
  *  - On logout the page sends PURGE and every admin cache is deleted.
  */
-const VERSION = "admin-v2-20261206-1";
+const VERSION = "admin-v3-20261207-1";
 const CACHE = "aura-admin-shell-" + VERSION;
 const PRECACHE = [
   "/admin/offline.html",
-  "/admin/mobile-shell.css?v=20261206",
+  "/admin/aura-ui.css?v=20261207",
   "/admin/icons/icon-192.png",
 ];
 const STATIC = /\.(?:js|css|png|webp|svg|woff2?|webmanifest)$/i;
