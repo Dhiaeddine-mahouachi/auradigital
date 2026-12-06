@@ -18,6 +18,7 @@ import { serveManagedEmployeePortal, handleManagedEmployeeApi, handleManagedEmpl
 import { permanentSeoRedirect, serveSeoAsset } from './seo.js';
 import { handleAiEmployee, cleanupAiData } from './ai-employee.js';
 import { handleCrm } from './crm.js';
+import { handleCommandCenter } from './admin-command-center.js';
 
 const router = {
   async fetch(request, env, ctx) {
@@ -88,6 +89,8 @@ const router = {
     const employeePortalResponse = await serveEmployeePortal(request, env);
     if (employeePortalResponse) return employeePortalResponse;
 
+    const commandCenterResponse = await handleCommandCenter(request, env);
+    if (commandCenterResponse) return commandCenterResponse;
     const crmResponse = await handleCrm(request, env);
     if (crmResponse) return crmResponse;
     const auraPopsAdminResponse = await handleAuraPopsAdmin(request, env);
