@@ -167,7 +167,7 @@
   const GROUPS = [
     { id: "workspace", label: "Workspace", items: [["overview", "Home", "home"], ["inbox", "Inbox", "inbox"], ["activity", "Activity", "activity"]] },
     { id: "sales", label: "Sales", items: [["clients", "Customers", "users"], ["operations", "Operations", "kanban"]] },
-    { id: "products", label: "Products", items: [["requests", "All products", "grid"], ["nfc", "NFC cards", "nfc"], ["auramenu", "AuraMenu", "menu"], ["menuaccess", "Menu access", "key"], ["quicksite", "Websites", "globe"], ["aurapops", "AuraPops", "sparkle"], ["orders", "Orders", "box"], ["shop", "Shop", "bag"]] },
+    { id: "products", label: "Products", items: [["requests", "All products", "grid"], ["nfc", "NFC cards", "nfc"], ["auramenu", "AuraMenu", "menu"], ["menumail", "AuraMenu emails", "mail"], ["menuaccess", "Menu access", "key"], ["quicksite", "Websites", "globe"], ["aurapops", "AuraPops", "sparkle"], ["orders", "Orders", "box"], ["shop", "Shop", "bag"]] },
     { id: "finance", label: "Finance", items: [["finance", "Overview", "wallet"], ["invoices", "Invoices", "receipt"], ["subscriptions", "Subscriptions", "repeat"], ["expenses", "Expenses", "minus"], ["analytics", "Analytics", "chart"]] },
     { id: "company", label: "Company", items: [["ai", "Auri AI", "bot"], ["catalog", "Services & pricing", "tag"], ["global-pricing", "Global pricing", "tag"], ["team", "Team & access", "shield"], ["staff", "Employees", "usercog"], ["workspace", "Notes", "note"], ["audit", "Security log", "log"], ["settingsgroup", "Settings", "settings"]] },
   ];

@@ -9,7 +9,7 @@
  *  - A new version waits until the user accepts the update (SKIP_WAITING).
  *  - On logout the page sends PURGE and every admin cache is deleted.
  */
-const VERSION = "admin-v3-20261207-1";
+const VERSION = "admin-v3-20261207-2";
 const CACHE = "aura-admin-shell-" + VERSION;
 const PRECACHE = [
   "/admin/offline.html",

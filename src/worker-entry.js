@@ -19,6 +19,7 @@ import { permanentSeoRedirect, serveSeoAsset } from './seo.js';
 import { handleAiEmployee, cleanupAiData } from './ai-employee.js';
 import { handleCrm } from './crm.js';
 import { handleCommandCenter } from './admin-command-center.js';
+import { handleAuraMenuMail } from './auramenu-mail.js';
 
 const router = {
   async fetch(request, env, ctx) {
@@ -33,6 +34,8 @@ const router = {
     }
 
     if (url.pathname === '/api/site-translation') return translateSiteCopy(request, env, ctx);
+    const auraMenuMailResponse = await handleAuraMenuMail(request, env);
+    if (auraMenuMailResponse) return auraMenuMailResponse;
 
     if (env.GROWTH_OS_ENABLED === 'true' || env.CUSTOMER_IDENTITY_ENABLED === 'true') {
       const menuAccountResponse = await handleAuraMenuConnect(request, env);
