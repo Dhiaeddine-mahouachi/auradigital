@@ -17,7 +17,7 @@ test('AuraMenu registration and login use the AuraDigital account and set only a
   const reg = await call(f, 'register', { body: { name: 'Chef Ali', email: 'Chef@Test.test', password: 'Saffron-lake-0142!', acceptTerms: true } });
   assert.equal(reg.status, 200);
   const set = reg.headers.get('Set-Cookie');
-  assert.match(set, new RegExp(`^${AURAMENU_COOKIE}=[a-f0-9]{64}; Path=/; Max-Age=\\d+; HttpOnly; Secure; SameSite=Lax$`));
+  assert.match(set, new RegExp(`^${AURAMENU_COOKIE}=[a-f0-9]{64}; Path=/; HttpOnly; Secure; SameSite=Lax$`));
   assert.doesNotMatch(set, /aura_customer=|Domain=/);
   const user = await f.DB.prepare('SELECT id, email FROM customer_users WHERE email=?').bind('chef@test.test').first();
   assert.ok(user, 'account lives in the central customer_users table');
@@ -25,9 +25,14 @@ test('AuraMenu registration and login use the AuraDigital account and set only a
   const session = await (await handleAuraMenuConnect(new Request(`${MENU}/api/auramenu/account/session`, { headers: { Cookie: menuCookie(reg) } }), f.env)).json();
   assert.equal(session.user.email, 'chef@test.test');
   // Login with the same credentials; wrong password refused; duplicate registration refused.
-  assert.equal((await call(f, 'login', { body: { email: 'chef@test.test', password: 'Saffron-lake-0142!' } })).status, 200);
+  const remembered = await call(f, 'login', { cookie: menuCookie(reg), body: { email: 'chef@test.test', password: 'Saffron-lake-0142!', remember: true } });
+  assert.equal(remembered.status, 200);
+  assert.match(remembered.headers.get('Set-Cookie'), /Max-Age=604800/);
+  assert.notEqual(menuCookie(reg), menuCookie(remembered));
+  const oldSession = await handleAuraMenuConnect(new Request(`${MENU}/api/auramenu/account/session`, { headers: { Cookie: menuCookie(reg) } }), f.env);
+  assert.equal((await oldSession.json()).user, null);
   assert.equal((await call(f, 'login', { body: { email: 'chef@test.test', password: 'wrong-password-123' } })).status, 401);
-  assert.equal((await call(f, 'register', { body: { name: 'X', email: 'chef@test.test', password: 'Saffron-lake-0142!', acceptTerms: true } })).status, 400);
+  assert.equal((await call(f, 'register', { body: { name: 'Same Chef', email: 'CHEF@test.test', password: 'Saffron-lake-0142!', acceptTerms: true } })).status, 409);
   // The same account signs in on AuraDigital too (shared identity, separate cookies).
   const hub = await f.call('/api/customer/login', null, 'POST', { email: 'chef@test.test', password: 'Saffron-lake-0142!' });
   assert.equal(hub.status, 200); assert.match(hub.headers.get('Set-Cookie'), /^__Host-aura_customer=/);

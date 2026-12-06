@@ -30,7 +30,8 @@ function menuSessionValue(request) {
 function toMenuCookie(setCookie) {
   const match = new RegExp(`^${ACCOUNT_COOKIE}=([a-f0-9]{64}|);.*?Max-Age=(\\d+)`, 'i').exec(setCookie || '');
   if (!match) return null;
-  return `${AURAMENU_COOKIE}=${match[1]}; Path=/; Max-Age=${match[1] ? match[2] : 0}; HttpOnly; Secure; SameSite=Lax`;
+  const duration = !match[1] || Number(match[2]) > 12 * 60 * 60 ? `; Max-Age=${match[2]}` : '';
+  return `${AURAMENU_COOKIE}=${match[1]}; Path=/; HttpOnly; Secure; SameSite=Lax${duration}`;
 }
 
 export async function handleAuraMenuAuth(request, env) {

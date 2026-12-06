@@ -47,7 +47,7 @@ export async function issueActionToken(env,user,purpose,app=null) {
  await env.DB.prepare('INSERT INTO customer_action_tokens(token_hash,customer_id,email,purpose,expires_at,created_at) VALUES(?,?,?,?,?,?)').bind(hash,user.id,user.email,purpose,now()+(purpose==='verify'?86400:1800),now()).run();
  try{await sendIdentityEmail(env,user.email,app==='auramenu'?(purpose==='verify'?'AuraMenu: verify your email':'AuraMenu: reset your password'):(purpose==='verify'?'Verify your AuraDigital email':'Reset your AuraDigital password'),`Open this secure link: ${appLink(env,app,purpose,token)}\n\nThis link is single-use and expires in ${purpose==='verify'?'24 hours':'30 minutes'}. If you did not request it, ignore this message.`,hash);}catch(error){await env.DB.prepare('DELETE FROM customer_action_tokens WHERE token_hash=?').bind(hash).run();throw error;}
 }
-async function consumeAction(env,body,purpose) {
+async function consumeAction(env,body,purpose,sessionUser=null) {
  if(typeof body.token!=='string'||!/^[a-f0-9]{64}$/.test(body.token))throw new ApiError(400,'Invalid or expired link.');
  const hash=await tokenHash(body.token),operation=crypto.randomUUID();
  let password;
@@ -64,6 +64,10 @@ async function consumeAction(env,body,purpose) {
  }
  const result=await env.DB.batch(statements);
  if(!result[0].meta.changes)throw new ApiError(400,'Invalid or expired link.');
+ if(purpose==='verify'&&sessionUser){
+  const own=await env.DB.prepare(`SELECT customer_id FROM customer_action_tokens WHERE token_hash=? AND consumed_by=? AND customer_id=?`).bind(hash,operation,sessionUser.id).first();
+  return json({success:true,currentAccount:Boolean(own)},200,{'Cache-Control':'no-store'});
+ }
  return json({success:true});
 }
 let cachedKeys=null,keyExpiry=0;
@@ -93,7 +97,8 @@ async function googleKeys() {
 }
 const flowCookie=(value,age=600)=>`__Host-aura_oidc=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`;
 const appCookie=(value,age=600)=>`__Host-aura_oidc_app=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`;
-const flowApp=request=>/(?:^|;\s*)__Host-aura_oidc_app=auramenu(?:;|$)/.test(request.headers.get('Cookie')||'')||/^\/api\/auramenu\/connect\?/.test(new URL(request.url).searchParams.get('next')||'')?'auramenu':null;
+const menuGoogleReturn=url=>/^\/api\/auramenu\/connect\?/.test(url.searchParams.get('next')||'');
+const flowApp=request=>/(?:^|;\s*)__Host-aura_oidc_app=auramenu(?:;|$)/.test(request.headers.get('Cookie')||'')||menuGoogleReturn(new URL(request.url))?'auramenu':null;
 async function google(request,env) {
  const url=new URL(request.url),origin=identityOrigin(env),callback=origin+'/api/customer/google/callback';
  if(!env.GOOGLE_CLIENT_ID||!env.GOOGLE_CLIENT_SECRET||env.GOOGLE_LOGIN_ENABLED!=='true')throw googleError(503,'Google sign-in is not configured and verified.','off');
@@ -101,14 +106,14 @@ async function google(request,env) {
  await rate(request,env,'google');
  if(url.pathname.endsWith('/start')) {
   if(url.searchParams.get('acceptTerms')!=='true')throw googleError(400,'Accept the account conditions before using Google sign-in.','terms');
-  const user=await authenticatedCustomer(request,env);
+  const user=menuGoogleReturn(url)?null:await authenticatedCustomer(request,env);
   if(user&&!await isEmailVerified(env.DB,user))throw googleError(403,'Verify your email before this action.','verify_first','/hub/settings');
   const state=randomToken(),binding=randomToken(),verifier=randomToken(),nonce=randomToken();
   await env.DB.batch([env.DB.prepare('DELETE FROM customer_oidc_flows WHERE expires_at<=?').bind(now()),env.DB.prepare('INSERT INTO customer_oidc_flows(state_hash,binding_hash,verifier,nonce,customer_id,expires_at,return_path) VALUES(?,?,?,?,?,?,?)').bind(await tokenHash(state),await tokenHash(binding),verifier,nonce,user?.id||null,now()+600,customerReturnPath(url.searchParams.get('next'), env.GROWTH_OS_ENABLED==='true'?'/hub':'/account'))]);
   const u=new URL('https://accounts.google.com/o/oauth2/v2/auth');
   for(const [k,v] of Object.entries({client_id:env.GOOGLE_CLIENT_ID,redirect_uri:callback,response_type:'code',scope:'openid email profile',state,nonce,code_challenge:encode(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)))),code_challenge_method:'S256',prompt:'select_account'}))u.searchParams.set(k,v);
   const startHeaders=new Headers({Location:u.toString(),'Cache-Control':'no-store'});startHeaders.append('Set-Cookie',flowCookie(binding));
-  if(/^\/api\/auramenu\/connect\?/.test(url.searchParams.get('next')||''))startHeaders.append('Set-Cookie',appCookie('auramenu'));
+  if(menuGoogleReturn(url))startHeaders.append('Set-Cookie',appCookie('auramenu'));
   return new Response(null,{status:303,headers:startHeaders});
  }
  if(url.searchParams.get('error'))throw googleError(401,'Google sign-in was canceled.','canceled');
@@ -245,7 +250,10 @@ export async function handleCustomerIdentity(request,env) {
  const action=actions[path];if(!action)return null;
  if(request.method!=='POST')throw new ApiError(405,'Method not allowed.');if(!sameOrigin(request))throw new ApiError(403,'Forbidden origin.');
  await rate(request,env,action);const body=await readJson(request,4096);
- if(action==='verify'||action==='reset')return consumeAction(env,body,action);
+ if(action==='verify'||action==='reset'){
+  const user=action==='verify'&&appOf(request)?await authenticatedCustomer(request,env):null;
+  return consumeAction(env,body,action,user);
+ }
  if(action==='confirmEmail')return confirmEmailChange(env,body);
  if(action==='changePassword'||action==='changeEmail'){
   const user=await authenticatedCustomer(request,env);

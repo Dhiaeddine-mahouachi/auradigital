@@ -63,12 +63,29 @@ export async function linkMenuOwner(db, menuId, customerId) {
   return (await menuOwner(db, menuId)) === customerId;
 }
 
-export async function auraMenuCustomer(request, env) {
+export async function auraMenuCustomer(request, env, includeUnverified = false) {
   const value = cookieValue(request);
   if (!/^[a-f0-9]{64}$/.test(value)) return null;
   await ensureCustomers(env.DB);
   const row = await env.DB.prepare("SELECT u.id, u.email, u.full_name FROM customer_sessions s JOIN customer_users u ON u.id = s.customer_id WHERE s.token_hash = ? AND s.expires_at > datetime('now') AND u.active = 1").bind(await tokenHash(value)).first();
-  return row ? { id: row.id, email: row.email, name: row.full_name } : null;
+  if (!row || (!includeUnverified && !await isEmailVerified(env.DB, row))) return null;
+  return { id: row.id, email: row.email, name: row.full_name };
+}
+
+// A cross-site top-level request can omit AuraDigital's Strict cookie. Once
+// this document is loaded on the accounts origin, a same-origin retry can use it.
+const resumeScript = "const u=new URL(location.href);u.searchParams.set('resume','1');location.replace(u.href);";
+async function connectContinuation() {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(resumeScript)));
+  const hash = btoa(String.fromCharCode(...digest));
+  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><title>AuraMenu</title><script>${resumeScript}</script></html>`, {
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Content-Security-Policy': `default-src 'none'; script-src 'sha256-${hash}'; frame-ancestors 'none'; base-uri 'none'`,
+      'Cache-Control': 'no-store',
+      'Referrer-Policy': 'no-referrer',
+    },
+  });
 }
 
 export async function handleAuraMenuConnect(request, env) {
@@ -86,13 +103,10 @@ export async function handleAuraMenuConnect(request, env) {
     const accounts = identityOrigin(env);
     if (url.origin !== accounts) return new Response(null, { status: 303, headers: { Location: accounts + path + url.search, 'Cache-Control': 'no-store' } });
     const customer = await authenticatedCustomer(request, env);
-    if (!customer) {
-      const next = `/api/auramenu/connect?${new URLSearchParams({ challenge, state })}`;
-      return new Response(null, { status: 303, headers: { Location: `${accounts}/hub/login?${new URLSearchParams({ next })}`, 'Cache-Control': 'no-store' } });
-    }
     const back = new URL('/signin.html', menuOrigin(env));
-    if (!(await isEmailVerified(env.DB, customer))) {
-      back.hash = new URLSearchParams({ error: 'verify', state }).toString();
+    if (!customer) {
+      if (url.searchParams.get('resume') !== '1') return connectContinuation();
+      back.hash = new URLSearchParams({ error: 'expired', state }).toString();
       return new Response(null, { status: 303, headers: { Location: back.toString(), 'Cache-Control': 'no-store' } });
     }
     const code = randomToken();
@@ -123,11 +137,11 @@ export async function handleAuraMenuConnect(request, env) {
     if (!user) return json({ error: 'Account is not active.' }, 403);
     const session = randomToken();
     await env.DB.prepare('INSERT INTO customer_sessions (token_hash, customer_id, expires_at) VALUES (?, ?, ?)').bind(await tokenHash(session), user.id, sqlTime(Date.now() + SESSION_SECONDS * 1000)).run();
-    return json({ user: { email: user.email, name: user.full_name, emailVerified: true, account: 'auradigital' } }, 200, { 'Set-Cookie': sessionCookie(session), 'Cache-Control': 'no-store' });
+    return json({ user: { email: user.email, name: user.full_name, emailVerified: await isEmailVerified(env.DB, user), account: 'auradigital' } }, 200, { 'Set-Cookie': sessionCookie(session), 'Cache-Control': 'no-store' });
   }
 
   if (path === '/api/auramenu/account/session' && request.method === 'GET') {
-    const user = await auraMenuCustomer(request, env);
+    const user = await auraMenuCustomer(request, env, true);
     return json({ user: user ? { email: user.email, name: user.name, emailVerified: await isEmailVerified(env.DB, user), account: 'auradigital' } : null }, 200, { 'Cache-Control': 'no-store' });
   }
 

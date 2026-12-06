@@ -17,13 +17,17 @@ async function authorize(f, actor, p) {
 }
 const exchange = (f, body, origin = 'https://auramenu.space') => call(f, 'https://auramenu.space/api/auramenu/connect/exchange', { method: 'POST', origin, body });
 
-test('signed-out visitors are sent to AuraHub login with a return path the login page accepts', async () => {
+test('the cross-site arrival retries on the identity origin once and returns to the standalone page when signed out', async () => {
   const f = await hubFixture(), p = pkce();
-  const { r } = await authorize(f, null, p);
-  assert.equal(r.status, 303);
-  const login = new URL(r.headers.get('Location'));
-  assert.equal(login.origin + login.pathname, 'https://aura.test/hub/login');
-  assert.equal(customerReturnPath(login.searchParams.get('next'), ''), login.searchParams.get('next'));
+  const path = `/api/auramenu/connect?challenge=${p.challenge}&state=${p.state}`;
+  const first = await call(f, 'https://aura.test' + path);
+  assert.equal(first.status, 200);
+  assert.match(await first.text(), /searchParams.set\('resume','1'\)/);
+  assert.match(first.headers.get('Content-Security-Policy'), /sha256-/);
+  const result = await call(f, 'https://aura.test' + path + '&resume=1');
+  assert.equal(result.status, 303);
+  assert.equal(result.headers.get('Location'), `https://auramenu.space/signin.html#error=expired&state=${p.state}`);
+  assert.equal(customerReturnPath(path, ''), path);
   assert.equal(customerReturnPath('/api/auramenu/connect?challenge=x&state=y', ''), '');
 });
 
@@ -34,11 +38,15 @@ test('the connect step only runs on the account origin', async () => {
   assert.match(r.headers.get('Location'), /^https:\/\/aura\.test\/api\/auramenu\/connect\?/);
 });
 
-test('unverified accounts get no code', async () => {
+test('the handoff lets an unverified account resend verification while keeping private menus locked', async () => {
   const f = await hubFixture(), u = await f.user('new@test.test'), p = pkce();
-  const { r, hash } = await authorize(f, u, p);
-  assert.match(r.headers.get('Location'), /^https:\/\/auramenu\.space\/signin\.html#/);
-  assert.equal(hash.get('error'), 'verify'); assert.equal(hash.get('code'), null);
+  const { hash } = await authorize(f, u, p);
+  const response = await exchange(f, { code: hash.get('code'), verifier: p.verifier });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).user.emailVerified, false);
+  const cookie = response.headers.get('Set-Cookie').split(';')[0];
+  const protectedMenus = await call(f, 'https://auramenu.space/api/auramenu/account/menus', { cookie });
+  assert.equal(protectedMenus.status, 401);
 });
 
 test('verified account → one-time code → host-only auramenu.space session; no AuraDigital cookie is set', async () => {

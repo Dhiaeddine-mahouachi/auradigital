@@ -29,13 +29,15 @@ export async function authenticatedCustomer(request: Request, env: CustomerEnv):
   const row = await env.DB.prepare("SELECT u.id, u.email, u.full_name, u.profile_json FROM customer_sessions s JOIN customer_users u ON u.id = s.customer_id WHERE s.token_hash = ? AND s.expires_at > datetime('now') AND u.active = 1").bind(await tokenHash(value)).first<{ id: string; email: string; full_name: string; profile_json: string }>();
   return row ? { id: row.id, email: row.email, name: row.full_name, profile: JSON.parse(row.profile_json) } : null;
 }
-export async function signInCustomer(env: CustomerEnv, customer: Customer) {
+export async function signInCustomer(env: CustomerEnv, customer: Customer, options: { remember?: boolean; previousHash?: string | null } = {}) {
+  const seconds = options.remember === false ? 12 * 60 * 60 : sessionSeconds;
   const value = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('');
   await env.DB.batch([
-    env.DB.prepare('INSERT INTO customer_sessions (token_hash, customer_id, expires_at) VALUES (?, ?, ?)').bind(await tokenHash(value), customer.id, new Date(Date.now() + sessionSeconds * 1000).toISOString().slice(0, 19).replace('T', ' ')),
+    env.DB.prepare('INSERT INTO customer_sessions (token_hash, customer_id, expires_at) VALUES (?, ?, ?)').bind(await tokenHash(value), customer.id, new Date(Date.now() + seconds * 1000).toISOString().slice(0, 19).replace('T', ' ')),
     env.DB.prepare("DELETE FROM customer_sessions WHERE expires_at <= datetime('now')"),
+    ...(options.previousHash ? [env.DB.prepare('DELETE FROM customer_sessions WHERE token_hash = ?').bind(options.previousHash)] : []),
   ]);
-  return json({ authenticated: true, user: customer }, 200, { 'Set-Cookie': cookie(value) });
+  return json({ authenticated: true, user: customer }, 200, { 'Set-Cookie': cookie(value, seconds) });
 }
 export async function handleCustomerApi(request: Request, env: CustomerEnv): Promise<Response | null> {
   const path = new URL(request.url).pathname;
@@ -62,10 +64,13 @@ export async function handleCustomerApi(request: Request, env: CustomerEnv): Pro
     const id = crypto.randomUUID(), hash = await hashPassword(password);
     const result = await env.DB.prepare('INSERT OR IGNORE INTO customer_users (id, email, full_name, password_hash) VALUES (?, ?, ?, ?)').bind(id, email, name, hash).run();
     if (!result.meta.changes) return json({ error: 'An account with these details could not be created. Try signing in.' }, 409);
-    return signInCustomer(env, { id, email, name, profile: {} });
+    return signInCustomer(env, { id, email, name, profile: {} },
+      request.headers.get('X-Aura-App') === 'auramenu' ? { remember: false, previousHash: await currentSessionHash(request) } : {});
   }
   const row = await env.DB.prepare('SELECT id, email, full_name, password_hash, profile_json, active FROM customer_users WHERE email = ? COLLATE NOCASE').bind(email).first<{ id: string; email: string; full_name: string; password_hash: string; profile_json: string; active: number }>();
   const valid = await verifyPassword(password, row?.password_hash || '$2b$12$C6UzMDM.H6dfI/f/IKcEe.5D2sOiTt4br.7QFl1YSiGUpJwY9.Nge');
   if (!row || !row.active || !valid) return json({ error: 'Email or password is incorrect.' }, 401);
-  return signInCustomer(env, { id: row.id, email: row.email, name: row.full_name, profile: JSON.parse(row.profile_json) });
+  const menu = request.headers.get('X-Aura-App') === 'auramenu';
+  return signInCustomer(env, { id: row.id, email: row.email, name: row.full_name, profile: JSON.parse(row.profile_json) },
+    menu ? { remember: body.remember === true, previousHash: await currentSessionHash(request) } : {});
 }
