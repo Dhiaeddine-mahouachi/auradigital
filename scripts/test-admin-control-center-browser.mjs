@@ -30,7 +30,11 @@ function validateNoError(page) {
   return page.locator('#content .notice.error').count().then(count => assert.equal(count,0,'Unexpected dashboard API error'));
 }
 async function openGroup(page,group,mobile) {
-  if (mobile) await page.locator('#mobileNav').selectOption(group);
+  if (mobile) {
+    // Admin 2.0 mobile: the desktop select is replaced by the bottom bar → More sheet.
+    await page.locator('#ad-bottom-nav [data-tab="more"]').click();
+    await page.locator('.ad-sheet [data-go="'+group+'"]').click();
+  }
   else await page.locator('#sideNav [data-view="'+group+'"]').click();
   await page.waitForFunction(expected=>location.hash==='#'+expected,group);
   await page.locator('#content .cc-section-grid, #content .cc-request-links').first().waitFor();

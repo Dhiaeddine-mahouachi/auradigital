@@ -193,7 +193,7 @@
       ["Active Clients",summary?.activeClients,"▣","Active customers"],
       ["Open Orders",summary?.openOrders,"▤","Ongoing orders"],
       ["Unpaid Invoices",summary?.unpaidInvoices,"▥","Awaiting payment"],
-      ["Recurring / Month",summary?formatMoney(summary.recurringRevenue):null,"₺","Tracked monthly revenue"]
+      ["Recurring / Month",summary&&summary.recurringRevenue!==null&&summary.recurringRevenue!==undefined?formatMoney(summary.recurringRevenue):null,"₺","Tracked monthly revenue"]
     ];
     root.innerHTML = `<div class="cc-welcome cc-welcome--hero"><div class="cc-hero-copy"><span class="cc-eyebrow">AURADIGITAL CONTROL CENTER</span><h2>AuraDigital <em>Control</em></h2><p>Welcome, ${escapeHtml(displayName)}. Manage your requests, team and growth — all in one place.</p><button class="cc-primary" data-destination="requests">View all requests <span>↗</span></button></div><img class="cc-banner-auri" src="/media/auri/studio-v1/full.webp" alt="Auri, AuraDigital assistant" loading="lazy"></div>
       <div class="cc-metrics">${cards.map(([label,value,icon,desc])=>metric(label,value===null||value===undefined?"—":String(value),icon,desc)).join("")}</div>

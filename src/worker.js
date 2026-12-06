@@ -6,6 +6,9 @@ import { pricingFor, checkQuoteVersion } from './global-pricing.js';
 import { ensureRequestDelivery, requestFingerprint, outboxStatements, deliverRequestEmails } from "./request-delivery.js";
 import { MENU_PLANS, OFFERED_MENU_PLANS, ensureMenuBilling, menuBilling, menuBillingInsert, activateMenuBilling, menuEntitlement } from "./menu-billing.js";
 import { ApiError, json, readJson } from "./http.js";
+import { can } from "./admin-permissions.js";
+
+const FINANCE_RESOURCES = new Set(["invoices", "subscriptions", "expenses"]);
 import { readCachedMenu, storeCachedMenu, purgeCachedMenu } from "./menu-cache.js";
 import { auraMenuCustomer } from "./auramenu-connect.js";
 import { ensureTeam } from "./auramenu-team.js";
@@ -1324,7 +1327,12 @@ export default {
       }
 
       if (url.pathname === "/api/admin/overview" && request.method === "GET") {
-        return json(await getOverview(env.DB), 200, { "Cache-Control": "no-store" });
+        const overview = await getOverview(env.DB);
+        if (!can(admin, "finance.view")) {
+          for (const key of ["unpaidInvoices", "revenue", "expenses", "profit", "recurringRevenue"]) overview[key] = null;
+          overview.restricted = ["finance"];
+        }
+        return json(overview, 200, { "Cache-Control": "no-store" });
       }
 
       if (url.pathname === "/api/admin/hub-stats" && request.method === "GET") {
@@ -1360,6 +1368,9 @@ export default {
       const match = url.pathname.match(/^\/api\/admin\/(packages|services|portfolio|clients|orders|invoices|subscriptions|expenses)(?:\/(\d+))?$/);
       if (match) {
         const [, resource, idText] = match;
+        if (FINANCE_RESOURCES.has(resource) && !can(admin, "finance.view")) {
+          return json({ error: "Your role does not include financial records." }, 403, { "Cache-Control": "no-store" });
+        }
         const response = await handleResource(request, env.DB, resource, idText ? Number(idText) : null);
         await auditAdminResponse(response, request, env.DB, admin, resource, idText || "collection");
         return response;
