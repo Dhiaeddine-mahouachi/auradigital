@@ -2,6 +2,13 @@
 
 Percentages count only backlog tasks marked **Done** (implemented, tested, committed). Partial tasks count as zero.
 
+## Release 1 — production deploy (2026-12-06)
+Fixes made before release:
+- Viewers can no longer read invoices, subscriptions, expenses or overview finance totals through legacy routes (server-side, tested).
+- Service worker no longer reloads the page on first install (it reloaded mid-task on every first visit). Regression check added with the service worker enabled.
+- Command center no longer delays overview navigation.
+- `npm test` 417/417 · admin browser tests pass (ops test 10/10 runs) · mobile acceptance 241 checks, 0 failures · `npm audit --omit=dev` 0 vulnerabilities.
+
 ## Milestone 1 — Foundation + mobile shell (2026-12-06)
 
 | Measure | Value |

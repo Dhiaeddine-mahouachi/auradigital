@@ -252,3 +252,19 @@ test('AuraMenu selected plan is server priced, pending until payment, editable d
  assert.equal((await call('/api/admin/auramenu/'+id,'PATCH',{action:'renew',expectedPaidUntil:'2020-01-01T00:00:00Z'},cookie(ownerCookie))).status,409);
  for(const planId of ['free','constructor','toString']){const invalid=await call('/api/auramenu/requests','POST',{...payload,planId});assert.equal(invalid.status,400);}
 });
+
+test('viewers cannot read financial records through legacy admin routes; owners and managers can',async()=>{
+  for(const path of ['/api/admin/invoices','/api/admin/subscriptions','/api/admin/expenses','/api/admin/invoices/1']) {
+    assert.equal((await call(path,'GET',undefined,cookie(viewerCookie))).status,403,path);
+    assert.equal((await call(path.replace('/1',''),'GET',undefined,cookie(managerCookie))).status,200,path);
+    assert.equal((await call(path.replace('/1',''),'GET',undefined,cookie(ownerCookie))).status,200,path);
+  }
+  assert.equal((await call('/api/admin/clients','GET',undefined,cookie(viewerCookie))).status,200,'viewer keeps CRM read access');
+  const viewerOverview=await (await call('/api/admin/overview','GET',undefined,cookie(viewerCookie))).json();
+  for(const key of ['revenue','expenses','profit','recurringRevenue','unpaidInvoices']) assert.equal(viewerOverview[key],null,key);
+  assert.deepEqual(viewerOverview.restricted,['finance']);
+  const ownerOverview=await (await call('/api/admin/overview','GET',undefined,cookie(ownerCookie))).json();
+  assert.equal(typeof ownerOverview.revenue,'number');
+  const snapshot=await (await call('/api/admin/ops/snapshot','GET',undefined,cookie(viewerCookie))).json();
+  assert.ok(snapshot.alerts.every(alert=>alert.type!=='invoice'&&alert.type!=='renewal'));
+});

@@ -1,3 +1,4 @@
+import { can } from "./admin-permissions.js";
 import {json,readJson} from "./http.js";
 import {getAuthenticatedAdmin,sameOrigin} from "./security.js";
 import {catalogue,groups} from "../pricing/catalogue.js";
@@ -88,7 +89,7 @@ export async function handleOperations(request,env){
  if(write&&(admin.role==="viewer"||!sameOrigin(request)))return bad("Write access denied.",403);
  await ensure(env.DB);
  const route=url.pathname.slice("/api/admin/ops/".length);
- if(route==="snapshot"&&request.method==="GET")return respond(await snapshot(env.DB));
+ if(route==="snapshot"&&request.method==="GET"){const data=await snapshot(env.DB);if(!can(admin,"finance.view"))data.alerts=data.alerts.filter(a=>a.type!=="invoice"&&a.type!=="renewal");return respond(data);}
  try{
   if(route==="pipeline"&&request.method==="PATCH"){
    const data=await readJson(request,4096);

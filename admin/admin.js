@@ -55,7 +55,7 @@
     const safeLink=(value)=>/^https?:\/\//i.test(String(value||"").trim())?String(value).trim():"";
     const money=(value)=>new Intl.NumberFormat("tr-TR",{maximumFractionDigits:0}).format(Number(value||0))+" TL";
     const canWrite=()=>state.user&&state.user.role!=="viewer";
-    const visibleNav=()=>NAV.filter(([id, ,role])=>(!["ai","global-pricing"].includes(id)||["owner","manager"].includes(state.user?.role))&&(!role||state.user?.role===role));
+    const visibleNav=()=>NAV.filter(([id, ,role])=>(!["ai","global-pricing"].includes(id)||["owner","manager"].includes(state.user?.role))&&(!["finance","invoices","subscriptions","expenses"].includes(id)||["owner","manager"].includes(state.user?.role))&&(!role||state.user?.role===role));
 
     async function api(path,options={}){
       const response=await fetch(path,{...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});

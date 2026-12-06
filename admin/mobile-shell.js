@@ -473,8 +473,16 @@
       </div>`;
   }
 
-  async function mountCommandCenter(root) {
-    if (!root || root.querySelector(".ad-cc")) return;
+  function commandCenterRequest() {
+    return Promise.all([capabilities(), (() => {
+      const preset = rangeKey === "month" ? null : rangeDates(lastDates ? { dates: lastDates } : null, rangeKey);
+      return call("/api/admin/v2/command-center" + (preset ? `?from=${preset[0]}&to=${preset[1]}` : ""));
+    })()]);
+  }
+  let lastDates = null;
+
+  async function mountCommandCenter(root, prefetched = null) {
+    if (!root || root.querySelector(".ad-cc") || currentView() !== "overview") return;
     const block = document.createElement("section");
     block.className = "ad-cc";
     block.setAttribute("aria-label", "Command center");
@@ -482,18 +490,21 @@
     const hero = root.querySelector(".cc-welcome--hero");
     if (hero) hero.after(block); else root.prepend(block);
     root.querySelector(".cc-metrics")?.setAttribute("aria-label", "Request metrics");
-    const load = async () => {
-      const caps = await capabilities();
+    const load = async (initial = null) => {
       const preset = rangeDates(block._data, rangeKey);
       const query = preset ? `?from=${preset[0]}&to=${preset[1]}` : "";
       try {
-        const data = await call("/api/admin/v2/command-center" + query);
+        const [caps, data] = initial ? await initial : await Promise.all([capabilities(), call("/api/admin/v2/command-center" + query)]);
+        if (!block.isConnected || currentView() !== "overview") { block.remove(); return; }
         block._data = data;
-        if (!preset && rangeKey !== "month") { const again = rangeDates(data, rangeKey); if (again) return load(); }
+        lastDates = data.dates || lastDates;
+        const wanted = rangeDates(data, rangeKey);
+        if (rangeKey !== "month" && wanted && (data.dates.from !== wanted[0] || data.dates.to !== wanted[1])) return load();
         block.innerHTML = renderCommandCenter(data, caps);
       } catch (error) {
+        if (!block.isConnected) return;
         block.innerHTML = `<p class="ad-notice">The command center could not load (${esc(error.message)}). The rest of the dashboard still works. <button type="button" class="ad-btn ad-btn-light" data-retry>Retry</button></p>`;
-        block.querySelector("[data-retry]")?.addEventListener("click", load);
+        block.querySelector("[data-retry]")?.addEventListener("click", () => load());
         return;
       }
       bindGo(block);
@@ -508,14 +519,22 @@
         data => post("/api/admin/v2/finance/targets", { amount: Number(data.amount), currency: data.currency, period: data.period }, "PUT"),
         event.currentTarget));
     };
-    await load();
+    await load(prefetched);
   }
 
   if (window.AuraControl?.overview) {
     const originalOverview = window.AuraControl.overview;
     window.AuraControl.overview = async context => {
+      // Fetch in parallel with the legacy overview, then insert in the same task
+      // the legacy content is rendered in, so nothing shifts under the pointer.
+      const prefetch = commandCenterRequest();
+      prefetch.catch(() => {});
       await originalOverview(context);
-      await mountCommandCenter(context.root);
+      // Not awaited: the overview must resolve at once so later navigation is
+      // never re-rendered by panel wrappers waiting on this request. When the
+      // prefetch has already settled, the block renders in microtasks before
+      // the next paint, so the legacy content does not shift.
+      mountCommandCenter(context.root, prefetch).catch(() => {});
     };
   }
 
@@ -576,14 +595,17 @@
     window.addEventListener("load", async () => {
       try {
         const registration = await navigator.serviceWorker.register("/admin/sw.js", { scope: "/admin/" });
-        const offer = worker => toast("A new version of Admin is ready.", "Reload", () => worker.postMessage({ type: "SKIP_WAITING" }));
+        let updateAccepted = false;
+        const offer = worker => toast("A new version of Admin is ready.", "Reload", () => { updateAccepted = true; worker.postMessage({ type: "SKIP_WAITING" }); });
         if (registration.waiting && navigator.serviceWorker.controller) offer(registration.waiting);
         registration.addEventListener("updatefound", () => {
           const worker = registration.installing;
           worker?.addEventListener("statechange", () => { if (worker.state === "installed" && navigator.serviceWorker.controller) offer(worker); });
         });
         let reloaded = false;
-        navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded) { reloaded = true; location.reload(); } });
+        // Reload only when the user accepted an update. The first install also
+        // fires controllerchange (clients.claim) and must never reload the page.
+        navigator.serviceWorker.addEventListener("controllerchange", () => { if (updateAccepted && !reloaded) { reloaded = true; location.reload(); } });
       } catch { /* PWA support is optional */ }
     });
   }

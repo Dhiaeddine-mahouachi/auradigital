@@ -316,6 +316,26 @@ async function run() {
     await context.close();
   }
 
+  // First visit with the service worker enabled must never reload the page
+  // (clients.claim fires controllerchange on install).
+  {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await stub(page);
+    let navigations = 0;
+    page.on("framenavigated", frame => { if (frame === page.mainFrame()) navigations++; });
+    await page.goto(`${base}/admin/index.html`);
+    await page.waitForSelector("#dashboardView:not(.hidden)");
+    await page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 8000 }).catch(() => fail("service worker", "did not take control of the page"));
+    await page.waitForTimeout(1000);
+    checks++;
+    if (navigations !== 1) fail("service worker", `page navigated ${navigations} times on first visit (expected 1, no reload)`);
+    const apiCached = await page.evaluate(async () => (await Promise.all((await caches.keys()).map(async key => (await (await caches.open(key)).keys()).map(r => r.url)))).flat().filter(url => url.includes("/api/")));
+    checks++;
+    if (apiCached.length) fail("service worker", "API responses were cached: " + apiCached.join(", "));
+    await context.close();
+  }
+
   await browser.close();
   server.close();
   for (const error of consoleErrors) fail("page error", error);

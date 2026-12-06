@@ -86,4 +86,5 @@ test("mobile shell CSS meets touch, safe-area, reduced-motion and RTL requiremen
   const js = await read("admin/mobile-shell.js");
   for (const tab of ["Home", "CRM", "Products", "Auri", "More"]) assert.match(js, new RegExp(`"${tab}"\\]`));
   assert.doesNotMatch(js, /localStorage/, "no persistent client storage of business data");
+  assert.match(js, /controllerchange", \(\) => \{ if \(updateAccepted/, "first service-worker install must not reload the page");
 });
