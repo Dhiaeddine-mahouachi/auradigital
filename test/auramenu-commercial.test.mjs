@@ -29,7 +29,7 @@ test('NFC fulfillment, authoritative order quotes and tenant analytics use the r
       { name: '=Soup', price: '90', translations: { name: { fr: 'Soupe' }, description: { fr: 'Avec du pain' } }, variants: [{ name: { en: 'Large', ar: 'كبير' }, price: '110' }],
         extras: [{ name: { en: 'Bread', ar: 'خبز' }, price: '12.50' }] },
       { name: 'Fish', price: '120', available: false },
-    ] }],
+    ], subcategories: [{ id: 'breakfast', name: 'Breakfast', items: [{ id: 'toast', name: 'Toast', price: '80.5' }] }] }],
   }, owner);
   assert.equal(created.status, 201);
   const { request: { id } } = await created.json();
@@ -42,11 +42,15 @@ test('NFC fulfillment, authoritative order quotes and tenant analytics use the r
   const publish = await call('/api/admin/auramenu/' + id, 'PATCH', { status: 'approved', paymentStatus: 'paid' }, admin);
   assert.equal(publish.status, 200);
   const { menu } = await (await call(publicBase)).json();
+  assert.equal(menu.categories[0].subcategories[0].items[0].id, 'toast');
   const french = menu.categories[0].items[0].translations;
   assert.deepEqual(french, { name: { fr: 'Soupe' }, description: { fr: 'Avec du pain' } });
 
   const quote = { revision: menu.revision, language: 'ar', mode: 'dine-in', table: '12',
     notes: 'بلا ملح', lines: [{ id: 'c0-0', variant: 0, extras: [0], quantity: 2, price: 1 }] };
+  const nested = await call(quotePath, 'POST', { ...quote, lines: [{ id: 'c0.0-0', variant: null, extras: [], quantity: 2 }] });
+  assert.equal(nested.status, 200);
+  assert.deepEqual((await nested.json()).totals, [{ currency: 'TRY', amount: 161 }]);
   const checked = await call(quotePath, 'POST', quote);
   assert.equal(checked.status, 200);
   const response = await checked.json();

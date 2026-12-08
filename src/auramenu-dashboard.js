@@ -1,5 +1,5 @@
 import { MENU_IMAGE_DATA_CHARS, decodeMenuImage, mediaWriteError, queueImageMirrors, validateMenuImage } from './auramenu-media.js';
-import { assertMenuTemplate, isCollectionDesign, premiumIds, menuDesignAccess, standardDesignsEnabled, normalizeItemMetadata, normalizeCategoryMetadata, menuItems, normalizeMenuPresentation, getMenuPresentation } from "./auramenu-designs.js";
+import { assertMenuTemplate, isCollectionDesign, premiumIds, menuDesignAccess, standardDesignsEnabled, normalizeItemMetadata, normalizeCategoryMetadata, menuImageEntries, normalizeMenuPresentation, getMenuPresentation } from "./auramenu-designs.js";
 import { menuBilling } from './menu-billing.js';
 import { ApiError, json, readJson } from './http.js';
 import { getAuthenticatedAdmin, sameOrigin } from './security.js';
@@ -153,7 +153,7 @@ function normalizeCategories(value) {
 
 async function replaceImages(env, id, revision, categories, origin) {
   const db = env.DB, inserts = [], images = [];
-  for (const item of menuItems(categories)) {
+  for (const item of menuImageEntries(categories)) {
     if (!item.imageData) {
       delete item.imageData;
       continue;

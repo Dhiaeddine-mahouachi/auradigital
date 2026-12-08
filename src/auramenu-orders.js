@@ -11,9 +11,14 @@ const terms = {
   fr: ['Nouvelle commande', 'Sur place', 'À emporter', 'Table', 'Total', 'Notes'],
 };
 export function orderProduct(categories, key) {
-  const match = /^c(\d{1,2})-(\d{1,2})$/.exec(key);
-  const category = match && categories[Number(match[1])];
-  return category?.visible !== false && category?.items?.[Number(match[2])] || null;
+  const match = /^c(\d{1,2}(?:\.\d{1,2}){0,2})-(\d{1,2})$/.exec(key);
+  if (!match) return null;
+  let category = { subcategories: categories };
+  for (const index of match[1].split('.')) {
+    category = category.subcategories?.[Number(index)];
+    if (!category || category.visible === false) return null;
+  }
+  return category.items?.[Number(match[2])] || null;
 }
 
 function price(value) {

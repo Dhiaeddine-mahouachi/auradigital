@@ -10,7 +10,7 @@ const languages = ['en','tr','ar','fr'];
 const weekDays = ['mon','tue','wed','thu','fri','sat','sun'];
 const fonts = ['sans','serif','mono','editorial','condensed'];
 const colors = ['primary','secondary','background','text','accent'];
-const toggles = ['images','prices','information','socials','play','motion','ornaments'];
+const toggles = ['images','categoryImages','prices','information','socials','play','motion','ornaments'];
 const linkNames = ['directions','instagram','facebook','tiktok','whatsapp','website','review'];
 const isObject = value => value && typeof value === 'object' && !Array.isArray(value);
 const clean = (value,max) => typeof value === 'string' ? value.trim().slice(0,max) : '';
@@ -61,8 +61,11 @@ const translate = (value) => {
   }
   return Object.keys(translations).length ? {translations} : {};
 };
+function routeId(entity) {
+  return typeof entity.id === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(entity.id) ? { id: entity.id } : {};
+}
 export function normalizeItemMetadata(item) {
-  const result = translate(item.translations);
+  const result = { ...translate(item.translations), ...routeId(item) };
   for (const key of ['available','bestseller','seasonal','transparent']) {
     if (typeof item[key] === 'boolean') result[key] = item[key];
   }
@@ -87,22 +90,24 @@ export function normalizeItemMetadata(item) {
   return result;
 }
 export function normalizeCategoryMetadata(category, normalizeSections, depth) {
-  const result = translate(category.translations);
+  const result = { ...translate(category.translations), ...routeId(category) };
   if (category.visible === false) result.visible = false;
   const description = localText(category.description,300);
   const imageUrl = safeUrl(category.imageUrl);
   if (description) result.description = description;
   if (imageUrl) result.imageUrl = imageUrl;
+  if (typeof category.imageData === 'string' && category.imageData.trim()) result.imageData = category.imageData.trim();
   if (Array.isArray(category.subcategories) && category.subcategories.length) {
     if (depth >= 2) throw new ApiError(400,'Use at most two levels of subcategories.');
     result.subcategories = normalizeSections(category.subcategories,depth+1);
   }
   return result;
 }
-export function *menuItems(categories) {
+export function *menuImageEntries(categories) {
   for (const category of categories) {
+    yield category;
     yield* category.items;
-    if (category.subcategories) yield* menuItems(category.subcategories);
+    if (category.subcategories) yield* menuImageEntries(category.subcategories);
   }
 }
 export function normalizeMenuPresentation({restaurant,design}) {

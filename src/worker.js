@@ -5,7 +5,7 @@ import { recordMenuAnalytics, reportMenuAnalytics } from './auramenu-analytics.j
 import { quoteAuraMenuOrder } from './auramenu-orders.js';
 import { ensureAuraMenuNfc, handleAuraMenuNfc, nfcFulfillmentUpdate, nfcOrderColumns, nfcOrderDetails } from './auramenu-nfc.js';
 import { AURAMENU_CURRENCY, AURAMENU_NFC_PRODUCTS } from '../pricing/auramenu.js';
-import { assertMenuTemplate, isCollectionDesign, standardIds, premiumIds, menuDesignAccess, standardDesignsEnabled, normalizeItemMetadata, normalizeCategoryMetadata, menuItems, normalizeMenuPresentation, getMenuPresentation, saveMenuPresentation } from "./auramenu-designs.js";
+import { assertMenuTemplate, isCollectionDesign, standardIds, premiumIds, menuDesignAccess, standardDesignsEnabled, normalizeItemMetadata, normalizeCategoryMetadata, menuImageEntries, normalizeMenuPresentation, getMenuPresentation, saveMenuPresentation } from "./auramenu-designs.js";
 import { getHubStats } from "./hub-admin-stats.js";
 import { authenticatedCustomer } from './customer-accounts.ts';
 import { authorize } from './business-hub.js';
@@ -709,7 +709,7 @@ function normalizeAuraMenuCategories(value) {
 
 function prepareAuraMenuImages(categories, requestId, origin) {
   const images = [];
-  for (const item of menuItems(categories)) {
+  for (const item of menuImageEntries(categories)) {
     const dataUrl = item.imageData;
     delete item.imageData;
     if (!dataUrl) continue;
